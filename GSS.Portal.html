@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSS Business Hub</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-navy': '#001F3F',
+                        'brand-navy-light': '#00234d',
+                        'brand-navy-dark': '#001833',
+                        'brand-electric-blue': '#007BFF',
+                        'brand-steel-blue': '#4682B4',
+                        'brand-white': '#FFFFFF',
+                        'brand-slate-grey': '#708090',
+                    },
+                    fontFamily: {
+                        'sans': ['Montserrat', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.autotable.min.js"></script>
+    
+    <!-- FullCalendar -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.14/index.global.min.js'></script>
+    
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #001833; }
+        ::-webkit-scrollbar-thumb { background: #4682B4; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #007BFF; }
+        
+        .fc-theme-standard .fc-popover { background: #00234d; border: 1px solid #4682B4; }
+        .fc-theme-standard .fc-popover-header { background: #001833; color: white; }
+        .fc .fc-button-primary { background-color: #007BFF; border-color: #007BFF; }
+        .fc .fc-button-primary:hover { background-color: #0056b3; border-color: #0056b3; }
+        .fc-theme-standard td, .fc-theme-standard th { border-color: #4682B4; }
+        .fc-theme-standard .fc-scrollgrid { border-color: #4682B4; }
+        .fc .fc-daygrid-day.fc-day-today { background-color: rgba(0,123,255,0.15); }
+        .fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number { color: #fff; }
+        
+        .quote-item, .invoice-item { transition: all 0.2s ease; }
+        .quote-item:hover, .invoice-item:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        .status-badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; color: white; }
+        
+        .spinner { border: 3px solid rgba(255,255,255,0.2); border-top: 3px solid #007BFF; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        #toastContainer { position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+        .toast { padding: 15px 20px; border-radius: 8px; color: white; opacity: 0; transform: translateX(100%); transition: opacity 0.3s, transform 0.3s; max-width: 380px; pointer-events: auto; }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background-color: #10B981; }
+        .toast.error { background-color: #EF4444; }
+        .toast.warning { background-color: #F59E0B; }
+        .toast.info { background-color: #3B82F6; }
+        
+        .offline-banner { position: fixed; bottom: 0; left: 0; right: 0; background: #EF4444; color: white; text-align: center; padding: 8px; z-index: 999; font-weight: 500; display: none; }
+        .offline-banner.show { display: block; }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-brand-navy font-sans text-brand-white min-h-screen flex flex-col">
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+    
+    <!-- Offline Banner -->
+    <div id="offlineBanner" class="offline-banner">⚠️ You are offline. Changes will sync when connection is restored.</div>
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-6 flex items-center">
+            <div class="spinner mr-3"></div>
+            <span id="loadingText">Loading...</span>
+        </div>
+    </div>
+    
+    <!-- Print Area -->
+    <div id="printArea" style="display:none;"></div>
+    
+    <!-- Header -->
+    <header class="bg-brand-navy-dark p-4 border-b border-brand-steel-blue">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-brand-electric-blue">GSS Business Hub</h1>
+            <div id="userStatus" class="text-brand-slate-grey">
+                <span id="userStatusText">Connecting...</span>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Main Navigation Tabs -->
+    <nav class="bg-brand-navy-light border-b border-brand-steel-blue">
+        <div class="container mx-auto flex overflow-x-auto">
+            <button data-tab="dashboard" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Dashboard</button>
+            <button data-tab="calendar" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Calendar</button>
+            <button data-tab="clients" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Clients</button>
+            <button data-tab="new-quote" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">New Quote</button>
+            <button data-tab="quotations" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Quotations</button>
+            <button data-tab="invoices" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Invoices</button>
+            <button data-tab="financials" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Financials</button>
+            <button data-tab="products" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Products</button>
+            <button data-tab="site-planner" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Site Planner</button>
+            <button data-tab="reports" class="tab-btn py-3 px-6 font-medium border-b-2 border-transparent hover:bg-brand-navy-dark transition-colors whitespace-nowrap">Reports</button>
+        </div>
+    </nav>
+    
+    <!-- Main Content Area -->
+    <main class="flex-grow container mx-auto p-4">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content">
+            <h2 class="text-xl font-semibold mb-6">Dashboard</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <div class="flex items-center">
+                        <div class="rounded-full bg-brand-electric-blue p-3 mr-4"><i data-lucide="file-text" class="text-white"></i></div>
+                        <div><p class="text-brand-slate-grey text-sm">Quotes Created</p><h3 class="text-2xl font-bold" id="quotesCount">0</h3></div>
+                    </div>
+                </div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <div class="flex items-center">
+                        <div class="rounded-full bg-brand-electric-blue p-3 mr-4"><i data-lucide="receipt" class="text-white"></i></div>
+                        <div><p class="text-brand-slate-grey text-sm">Invoices Issued</p><h3 class="text-2xl font-bold" id="invoicesCount">0</h3></div>
+                    </div>
+                </div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <div class="flex items-center">
+                        <div class="rounded-full bg-brand-electric-blue p-3 mr-4"><i data-lucide="trending-up" class="text-white"></i></div>
+                        <div><p class="text-brand-slate-grey text-sm">Total Income</p><h3 class="text-2xl font-bold" id="totalIncome">R0.00</h3></div>
+                    </div>
+                </div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <div class="flex items-center">
+                        <div class="rounded-full bg-brand-electric-blue p-3 mr-4"><i data-lucide="trending-down" class="text-white"></i></div>
+                        <div><p class="text-brand-slate-grey text-sm">Total Expenses</p><h3 class="text-2xl font-bold" id="totalExpenses">R0.00</h3></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow mb-8">
+                <h3 class="text-lg font-semibold mb-4">Performance Overview (Last 6 Months)</h3>
+                <div class="h-80"><canvas id="performanceChart"></canvas></div>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <h3 class="text-lg font-semibold mb-4">Recent Activity</h3>
+                <div id="recentActivity" class="space-y-3"></div>
+            </div>
+        </div>
+        
+        <!-- Calendar Tab -->
+        <div id="calendar" class="tab-content hidden">
+            <h2 class="text-xl font-semibold mb-6">Calendar</h2>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <div id="calendarContainer"></div>
+            </div>
+        </div>
+        
+        <!-- Clients Tab -->
+        <div id="clients" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Clients</h2>
+                <button id="newClientBtn" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                    <i data-lucide="plus" class="w-5 h-5 mr-2"></i> New Client
+                </button>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-brand-steel-blue">
+                            <th class="text-left py-2">Name</th><th class="text-left py-2">Email</th><th class="text-left py-2">Phone</th><th class="text-left py-2">Status</th><th class="text-right py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientList"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- New Quote Tab -->
+        <div id="new-quote" class="tab-content hidden">
+            <h2 class="text-xl font-semibold mb-6">New Quote</h2>
+            <form id="newQuoteForm" class="bg-brand-navy-light rounded-lg p-6 shadow">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="quoteClient" class="block text-sm font-medium mb-2">Client</label>
+                        <select id="quoteClient" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></select>
+                    </div>
+                    <div>
+                        <label for="quoteDate" class="block text-sm font-medium mb-2">Date</label>
+                        <input type="date" id="quoteDate" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <h3 class="text-lg font-medium mb-4">Quote Items</h3>
+                    <div id="quoteItemsContainer" class="space-y-4"></div>
+                    <button type="button" id="addQuoteItemBtn" class="mt-4 bg-brand-steel-blue hover:bg-brand-steel-blue/80 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                        <i data-lucide="plus" class="w-5 h-5 mr-2"></i> Add Item
+                    </button>
+                </div>
+                <div class="mt-6 pt-6 border-t border-brand-steel-blue">
+                    <div class="flex justify-end">
+                        <div class="w-full max-w-xs">
+                            <div class="flex justify-between mb-2"><span class="text-brand-slate-grey">Subtotal:</span><span id="quoteSubtotal">R0.00</span></div>
+                            <div class="flex justify-between mb-2"><span class="text-brand-slate-grey">VAT (15%):</span><span id="quoteTax">R0.00</span></div>
+                            <div class="flex justify-between font-bold text-lg"><span>Total:</span><span id="quoteTotal">R0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelNewQuote" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Quote</button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Quotations Tab -->
+        <div id="quotations" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Quotations</h2>
+                <button id="newQuoteBtnTab" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                    <i data-lucide="plus" class="w-5 h-5 mr-2"></i> New Quote
+                </button>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-brand-steel-blue">
+                            <th class="text-left py-2">Quote #</th><th class="text-left py-2">Client</th><th class="text-left py-2">Date</th><th class="text-right py-2">Total</th><th class="text-center py-2">Status</th><th class="text-right py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quoteList"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Invoices Tab -->
+        <div id="invoices" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Invoices</h2>
+                <button id="newInvoiceBtn" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                    <i data-lucide="plus" class="w-5 h-5 mr-2"></i> New Invoice
+                </button>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-brand-steel-blue">
+                            <th class="text-left py-2">Invoice #</th><th class="text-left py-2">Client</th><th class="text-left py-2">Date</th><th class="text-left py-2">Due Date</th><th class="text-right py-2">Total</th><th class="text-center py-2">Status</th><th class="text-right py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceList"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Financials Tab -->
+        <div id="financials" class="tab-content hidden">
+            <h2 class="text-xl font-semibold mb-6">Financial Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow"><p class="text-brand-slate-grey text-sm">Total Revenue</p><h3 class="text-2xl font-bold text-green-500" id="finTotalRevenue">R0.00</h3></div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow"><p class="text-brand-slate-grey text-sm">Total Expenses</p><h3 class="text-2xl font-bold text-red-500" id="finTotalExpenses">R0.00</h3></div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow"><p class="text-brand-slate-grey text-sm">Net Profit</p><h3 class="text-2xl font-bold" id="finNetProfit">R0.00</h3></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <h3 class="text-lg font-semibold mb-4">Revenue vs Expenses</h3>
+                    <div class="h-72"><canvas id="financialChart"></canvas></div>
+                </div>
+                <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                    <h3 class="text-lg font-semibold mb-4">Outstanding Invoices</h3>
+                    <div id="outstandingInvoices" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Products Tab -->
+        <div id="products" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Products</h2>
+                <button id="newProductBtn" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                    <i data-lucide="plus" class="w-5 h-5 mr-2"></i> New Product
+                </button>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-4 shadow">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-brand-steel-blue">
+                            <th class="text-left py-2">Name</th><th class="text-left py-2">Price</th><th class="text-left py-2">Description</th><th class="text-right py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productList"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Reports Tab -->
+        <div id="reports" class="tab-content hidden">
+            <h2 class="text-xl font-semibold mb-6">Reports & Exports</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-brand-navy-light rounded-lg p-6 shadow">
+                    <h3 class="text-lg font-medium mb-4">Financial Reports</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="financialReportType" class="block text-sm font-medium mb-2">Report Type</label>
+                            <select id="financialReportType" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                                <option value="income-statement">Income Statement</option>
+                                <option value="balance-sheet">Balance Sheet</option>
+                                <option value="cash-flow">Cash Flow Statement</option>
+                                <option value="profitability">Profitability Analysis</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label for="reportStartDate" class="block text-sm font-medium mb-2">Start Date</label><input type="date" id="reportStartDate" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></div>
+                            <div><label for="reportEndDate" class="block text-sm font-medium mb-2">End Date</label><input type="date" id="reportEndDate" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></div>
+                        </div>
+                        <button id="generateFinancialReport" class="w-full bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-5 h-5 mr-2"></i> Generate Financial Report
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-brand-navy-light rounded-lg p-6 shadow">
+                    <h3 class="text-lg font-medium mb-4">Data Exports</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="exportDataType" class="block text-sm font-medium mb-2">Data Type</label>
+                            <select id="exportDataType" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                                <option value="clients">Clients</option><option value="quotes">Quotations</option><option value="invoices">Invoices</option><option value="products">Products</option><option value="expenses">Expenses</option><option value="all">All Data</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="exportFormat" class="block text-sm font-medium mb-2">Export Format</label>
+                            <select id="exportFormat" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                                <option value="pdf">PDF</option><option value="csv">CSV</option><option value="json">JSON</option>
+                            </select>
+                        </div>
+                        <button id="exportData" class="w-full bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center">
+                            <i data-lucide="download" class="w-5 h-5 mr-2"></i> Export Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-brand-navy-light rounded-lg p-6 shadow">
+                <h3 class="text-lg font-medium mb-4">Report Output</h3>
+                <div id="reportOutput" class="min-h-64 bg-brand-navy rounded-lg p-4">
+                    <p class="text-brand-slate-grey text-center py-8">Generate a report or export to see output here</p>
+                </div>
+                <div class="flex justify-end gap-4 mt-4">
+                    <button id="saveReport" class="bg-brand-steel-blue hover:bg-brand-steel-blue/80 text-white font-medium py-2 px-4 rounded-lg flex items-center hidden">
+                        <i data-lucide="save" class="w-5 h-5 mr-2"></i> Save Report
+                    </button>
+                    <button id="printReport" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex items-center hidden">
+                        <i data-lucide="printer" class="w-5 h-5 mr-2"></i> Print Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Site Planner Tab -->
+        <div id="site-planner" class="tab-content hidden">
+            <!-- Header Controls -->
+            <div class="flex flex-wrap items-center gap-3 mb-4 bg-brand-navy-light rounded-lg p-3">
+                <button id="spNewPlan" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-3 rounded-lg flex items-center text-sm" title="New Plan">
+                    <i data-lucide="file-plus" class="w-4 h-4 mr-1"></i> New
+                </button>
+                <button id="spLoadPlan" class="bg-brand-steel-blue hover:bg-brand-steel-blue/80 text-white font-medium py-2 px-3 rounded-lg flex items-center text-sm" title="Load Plan">
+                    <i data-lucide="folder-open" class="w-4 h-4 mr-1"></i> Load
+                </button>
+                <button id="spSavePlan" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-3 rounded-lg flex items-center text-sm" title="Save Plan">
+                    <i data-lucide="save" class="w-4 h-4 mr-1"></i> Save
+                </button>
+                <button id="spDeletePlan" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-3 rounded-lg flex items-center text-sm" title="Delete Plan">
+                    <i data-lucide="trash-2" class="w-4 h-4 mr-1"></i> Delete
+                </button>
+                <div class="h-6 w-px bg-brand-steel-blue mx-1"></div>
+                <select id="spClientSelect" class="bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-3 text-brand-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-electric-blue min-w-[160px]">
+                    <option value="">No Client</option>
+                </select>
+                <input type="text" id="spPlanName" placeholder="Plan Name..." class="bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-3 text-brand-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-electric-blue min-w-[200px]">
+                <div class="flex-grow"></div>
+                <div class="flex items-center gap-2">
+                    <button id="spZoomIn" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Zoom In"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+                    <button id="spZoomOut" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Zoom Out"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+                    <button id="spZoomFit" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Fit to View"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+                    <span id="spZoomLevel" class="text-sm text-brand-slate-grey min-w-[50px] text-center">100%</span>
+                    <button id="spToggleGrid" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Toggle Grid"><i data-lucide="grid-3x3" class="w-4 h-4"></i></button>
+                    <button id="spUploadBg" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Upload Floor Plan"><i data-lucide="image-plus" class="w-4 h-4"></i></button>
+                    <input type="file" id="spBgFileInput" accept="image/*" class="hidden">
+                    <button id="spExportPng" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Export as PNG"><i data-lucide="image" class="w-4 h-4"></i></button>
+                    <button id="spExportPdf" class="bg-brand-navy-dark hover:bg-brand-navy text-white p-2 rounded-lg" title="Export as PDF"><i data-lucide="file-text" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+
+            <!-- Main Layout: Left Palette | Canvas | Right Properties -->
+            <div class="flex gap-0" style="height:calc(100vh - 280px); min-height:500px;">
+                <!-- Left Sidebar - Tool Palette -->
+                <div class="w-64 bg-brand-navy-light rounded-l-lg overflow-y-auto flex-shrink-0 border-r border-brand-steel-blue">
+                    <div class="p-3">
+                        <h3 class="text-sm font-semibold text-brand-slate-grey uppercase tracking-wider mb-3">Tool Palette</h3>
+                        <div class="space-y-1" id="spToolPalette">
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="camera" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#007BFF;"><i data-lucide="camera" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Camera (CCTV)</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="dome" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#0056b3;"><i data-lucide="camera" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Dome Camera</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="motion" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#28a745;"><i data-lucide="eye" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Motion Sensor</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="door" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#20c997;"><i data-lucide="door-open" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Door Contact</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="alarm" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#dc3545;"><i data-lucide="bell" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Alarm Panel</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="access" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#ffc107;"><i data-lucide="key" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Access Control</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="fence" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#fd7e14;"><i data-lucide="zap" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Electric Fence</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="beam" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#6f42c1;"><i data-lucide="sun" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Beam Sensor</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="panic" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#e83e8c;"><i data-lucide="alert-triangle" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Panic Button</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="guard" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#17a2b8;"><i data-lucide="user" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Guard Station</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="switch" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#6610f2;"><i data-lucide="server" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">Network Switch</span>
+                            </div>
+                            <div class="sp-tool-item flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-brand-navy transition-colors" data-device-type="nvr" draggable="true">
+                                <div class="w-8 h-8 rounded flex items-center justify-center" style="background:#343a40;"><i data-lucide="hard-drive" class="w-4 h-4 text-white"></i></div>
+                                <span class="text-sm">NVR/DVR</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-brand-steel-blue">
+                            <p class="text-xs text-brand-slate-grey mb-1">Tip: Click tool, then click canvas</p>
+                            <p class="text-xs text-brand-slate-grey mb-1">Tip: Drag from palette to canvas</p>
+                            <p class="text-xs text-brand-slate-grey mb-1">Tip: Shift+Click devices to connect</p>
+                            <p class="text-xs text-brand-slate-grey">Tip: Right-click to delete</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center - Canvas -->
+                <div class="flex-grow relative bg-brand-navy-dark overflow-hidden" id="spCanvasContainer">
+                    <canvas id="sitePlannerCanvas" class="absolute"></canvas>
+                    <div id="spCanvasEmpty" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div class="text-center text-brand-slate-grey">
+                            <i data-lucide="map-pin" class="w-12 h-12 mx-auto mb-2 opacity-30"></i>
+                            <p class="text-sm">Upload a floor plan or start placing devices</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar - Properties -->
+                <div class="w-72 bg-brand-navy-light rounded-r-lg overflow-y-auto flex-shrink-0 border-l border-brand-steel-blue" id="spPropertiesPanel">
+                    <div class="p-3">
+                        <h3 class="text-sm font-semibold text-brand-slate-grey uppercase tracking-wider mb-3">Properties</h3>
+                        <div id="spPropertiesContent">
+                            <p class="text-sm text-brand-slate-grey text-center py-8">Select a device to view properties</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Site Plan List Modal -->
+        <div id="spPlanListModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-brand-navy-light rounded-lg p-6 shadow-lg w-full max-w-2xl max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold">Saved Site Plans</h2>
+                    <button id="spClosePlanList" class="text-brand-slate-grey hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div id="spPlanListContent" class="space-y-2">
+                    <p class="text-sm text-brand-slate-grey text-center py-8">Loading plans...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- New Client Modal -->
+    <div id="newClientModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-md">
+            <h2 class="text-xl font-semibold mb-6">New Client</h2>
+            <form id="newClientForm">
+                <div class="mb-4"><label for="clientName" class="block text-sm font-medium mb-2">Name</label><input type="text" id="clientName" name="clientName" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="clientEmail" class="block text-sm font-medium mb-2">Email</label><input type="email" id="clientEmail" name="clientEmail" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="clientPhone" class="block text-sm font-medium mb-2">Phone</label><input type="tel" id="clientPhone" name="clientPhone" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></div>
+                <div class="mb-4"><label for="clientAddress" class="block text-sm font-medium mb-2">Address</label><textarea id="clientAddress" name="clientAddress" rows="3" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></textarea></div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelNewClient" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Client Modal -->
+    <div id="editClientModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-md">
+            <h2 class="text-xl font-semibold mb-6">Edit Client</h2>
+            <form id="editClientForm">
+                <input type="hidden" id="editClientId">
+                <div class="mb-4"><label for="editClientName" class="block text-sm font-medium mb-2">Name</label><input type="text" id="editClientName" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="editClientEmail" class="block text-sm font-medium mb-2">Email</label><input type="email" id="editClientEmail" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="editClientPhone" class="block text-sm font-medium mb-2">Phone</label><input type="tel" id="editClientPhone" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></div>
+                <div class="mb-4"><label for="editClientAddress" class="block text-sm font-medium mb-2">Address</label><textarea id="editClientAddress" rows="3" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></textarea></div>
+                <div class="mb-4"><label for="editClientStatus" class="block text-sm font-medium mb-2">Status</label><select id="editClientStatus" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelEditClient" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- New Product Modal -->
+    <div id="newProductModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-md">
+            <h2 class="text-xl font-semibold mb-6">New Product</h2>
+            <form id="newProductForm">
+                <div class="mb-4"><label for="productName" class="block text-sm font-medium mb-2">Name</label><input type="text" id="productName" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="productPrice" class="block text-sm font-medium mb-2">Price (R)</label><input type="number" id="productPrice" step="0.01" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="productDescription" class="block text-sm font-medium mb-2">Description</label><textarea id="productDescription" rows="3" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></textarea></div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelNewProduct" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Product Modal -->
+    <div id="editProductModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-md">
+            <h2 class="text-xl font-semibold mb-6">Edit Product</h2>
+            <form id="editProductForm">
+                <input type="hidden" id="editProductId">
+                <div class="mb-4"><label for="editProductName" class="block text-sm font-medium mb-2">Name</label><input type="text" id="editProductName" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="editProductPrice" class="block text-sm font-medium mb-2">Price (R)</label><input type="number" id="editProductPrice" step="0.01" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                <div class="mb-4"><label for="editProductDescription" class="block text-sm font-medium mb-2">Description</label><textarea id="editProductDescription" rows="3" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue"></textarea></div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelEditProduct" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- View Detail Modal (quotes / invoices) -->
+    <div id="viewDetailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-xl max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold" id="viewDetailTitle">Details</h2>
+                <button id="closeViewDetail" class="text-brand-slate-grey hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="viewDetailContent" class="space-y-3 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- New Invoice Modal -->
+    <div id="newInvoiceModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-brand-navy-light rounded-lg p-8 shadow-lg w-full max-w-2xl">
+            <h2 class="text-xl font-semibold mb-6">New Invoice</h2>
+            <form id="newInvoiceForm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div><label for="invoiceClient" class="block text-sm font-medium mb-2">Client</label><select id="invoiceClient" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></select></div>
+                    <div><label for="invoiceDate" class="block text-sm font-medium mb-2">Invoice Date</label><input type="date" id="invoiceDate" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                    <div><label for="invoiceDueDate" class="block text-sm font-medium mb-2">Due Date</label><input type="date" id="invoiceDueDate" class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue" required></div>
+                </div>
+                <div class="mt-6">
+                    <h3 class="text-lg font-medium mb-4">Invoice Items</h3>
+                    <div id="invoiceItemsContainer" class="space-y-4"></div>
+                    <button type="button" id="addInvoiceItemBtn" class="mt-4 bg-brand-steel-blue hover:bg-brand-steel-blue/80 text-white font-medium py-2 px-4 rounded-lg flex items-center">
+                        <i data-lucide="plus" class="w-5 h-5 mr-2"></i> Add Item
+                    </button>
+                </div>
+                <div class="mt-6 pt-6 border-t border-brand-steel-blue">
+                    <div class="flex justify-end">
+                        <div class="w-full max-w-xs">
+                            <div class="flex justify-between mb-2"><span class="text-brand-slate-grey">Subtotal:</span><span id="invoiceSubtotal">R0.00</span></div>
+                            <div class="flex justify-between mb-2"><span class="text-brand-slate-grey">VAT (15%):</span><span id="invoiceTax">R0.00</span></div>
+                            <div class="flex justify-between font-bold text-lg"><span>Total:</span><span id="invoiceTotal">R0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="cancelNewInvoice" class="bg-brand-slate-grey hover:bg-brand-slate-grey/80 text-white font-medium py-2 px-4 rounded-lg">Cancel</button>
+                    <button type="submit" class="bg-brand-electric-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg">Save Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Firebase and Application Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp, Timestamp, where, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { firebaseConfig } from './firebase-config.js';
+
+        // ── Initialize Firebase ──
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const APP_ID = "gss-business-hub";
+        const VAT_RATE = 0.15;
+        const CURRENCY = 'R';
+        const MAX_RETRIES = 3;
+        
+        // ── Global State ──
+        let currentUser = null;
+        let clients = [];
+        let quotes = [];
+        let invoices = [];
+        let products = [];
+        let activities = [];
+        let events = [];
+        let expenses = [];
+        let performanceChart = null;
+        let financialChart = null;
+        let calendarInstance = null;
+        
+        // ── Utility Functions ──
+        function showLoading(message = 'Loading...') {
+            document.getElementById('loadingText').textContent = message;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+        
+        function showToast(message, type = 'info', duration = 5000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', error: 'alert-circle', warning: 'alert-triangle', info: 'info' };
+            toast.innerHTML = `<div class="flex items-start"><i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 mr-2 mt-0.5"></i><p>${message}</p></div>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => { toast.classList.add('show'); });
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, duration);
+            lucide.createIcons();
+        }
+        
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+        
+        function validateRequiredFields(fields) {
+            for (const field of fields) {
+                if (!field.value.trim()) {
+                    showToast(`Please fill in the ${field.name || field.id} field`, 'error');
+                    field.focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+        
+        function formatCurrency(amount) {
+            return `${CURRENCY}${(amount || 0).toFixed(2)}`;
+        }
+
+        function showDetailModal(title, fields) {
+            document.getElementById('viewDetailTitle').textContent = title + ' Details';
+            const content = document.getElementById('viewDetailContent');
+            content.innerHTML = fields.map(([label, value]) =>
+                `<div class="flex justify-between py-2 border-b border-brand-steel-blue/20">
+                    <span class="text-brand-slate-grey">${label}</span>
+                    <span class="font-medium text-right">${value}</span>
+                </div>`
+            ).join('');
+            document.getElementById('viewDetailModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        
+        function parseCurrency(text) {
+            return parseFloat((text || 'R0.00').replace(/[R\s,]/g, '')) || 0;
+        }
+        
+        function safeDate(timestamp) {
+            if (!timestamp) return new Date();
+            if (timestamp.seconds) return new Date(timestamp.seconds * 1000);
+            if (timestamp.toDate) return timestamp.toDate();
+            return new Date(timestamp);
+        }
+        
+        function getUserPath(uid, subcollection) {
+            return `artifacts/${APP_ID}/users/${uid}/${subcollection}`;
+        }
+        
+        // ── Offline Detection ──
+        function setupOfflineDetection() {
+            const banner = document.getElementById('offlineBanner');
+            window.addEventListener('offline', () => banner.classList.add('show'));
+            window.addEventListener('online', () => { banner.classList.remove('show'); showToast('Connection restored', 'success'); });
+            if (!navigator.onLine) banner.classList.add('show');
+        }
+        
+        // ── Firestore with Retry ──
+        async function firestoreWithRetry(operation, retries = MAX_RETRIES) {
+            for (let i = 0; i < retries; i++) {
+                try { return await operation(); }
+                catch (error) {
+                    if (i === retries - 1) throw error;
+                    await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+                }
+            }
+        }
+        
+        // ── Activity Logging ──
+        async function addActivity(type, description, entityId = null) {
+            if (!currentUser) return;
+            try {
+                const ref = collection(db, getUserPath(currentUser.uid, 'activities'));
+                await addDoc(ref, { type, description, entityId, timestamp: serverTimestamp(), createdAt: serverTimestamp() });
+            } catch (e) { console.error('Activity log error:', e); }
+        }
+        
+        function loadActivities() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'activities'));
+            const q = query(ref, orderBy('timestamp', 'desc'), where('timestamp', '>=', Timestamp.fromDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))));
+            onSnapshot(q, (snap) => {
+                activities = [];
+                snap.forEach(d => activities.push({ id: d.id, ...d.data() }));
+                renderActivities();
+            }, (e) => console.error('Activities load error:', e));
+        }
+        
+        function renderActivities() {
+            const container = document.getElementById('recentActivity');
+            if (!container) return;
+            if (activities.length === 0) { container.innerHTML = '<p class="text-brand-slate-grey text-center py-4">No recent activity</p>'; return; }
+            container.innerHTML = activities.slice(0, 10).map(a => `
+                <div class="flex items-center gap-3 p-3 bg-brand-navy-dark rounded-lg">
+                    <div class="rounded-full bg-brand-electric-blue p-2"><i data-lucide="${getActivityIcon(a.type)}" class="w-4 h-4 text-white"></i></div>
+                    <div class="flex-1"><p class="text-sm">${a.description}</p><p class="text-xs text-brand-slate-grey">${timeAgo(a.timestamp)}</p></div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+        
+        function getActivityIcon(type) {
+            const map = { quote: 'file-text', invoice: 'receipt', client: 'users', product: 'package', expense: 'trending-down' };
+            return map[type] || 'activity';
+        }
+        
+        function timeAgo(ts) {
+            if (!ts) return 'just now';
+            const d = safeDate(ts);
+            const diff = Date.now() - d.getTime();
+            const mins = Math.floor(diff / 60000);
+            if (mins < 1) return 'just now';
+            if (mins < 60) return `${mins}m ago`;
+            const hrs = Math.floor(mins / 60);
+            if (hrs < 24) return `${hrs}h ago`;
+            const days = Math.floor(hrs / 24);
+            return `${days}d ago`;
+        }
+        
+        // ── Tab Navigation ──
+        function setupTabNavigation() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tabId = btn.getAttribute('data-tab');
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                    document.getElementById(tabId).classList.remove('hidden');
+                    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('border-brand-electric-blue', 'text-brand-electric-blue'); b.classList.add('border-transparent'); });
+                    btn.classList.add('border-brand-electric-blue', 'text-brand-electric-blue');
+                    btn.classList.remove('border-transparent');
+                    loadTabData(tabId);
+                });
+            });
+            document.querySelector('[data-tab="dashboard"]').click();
+        }
+        
+        function loadTabData(tabId) {
+            switch (tabId) {
+                case 'dashboard': loadDashboardData(); break;
+                case 'calendar': initCalendar(); break;
+                case 'clients': /* already loaded */ break;
+                case 'new-quote': loadClientsAndProductsForQuote(); break;
+                case 'quotations': loadQuotes(); break;
+                case 'invoices': loadInvoices(); break;
+                case 'financials': loadFinancialsData(); break;
+                case 'products': /* already loaded */ break;
+                case 'reports': break;
+                case 'site-planner': loadSitePlannerData(); break;
+            }
+        }
+        
+        // ── Authentication ──
+        function setupAuthentication() {
+            showLoading('Connecting to server...');
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    currentUser = user;
+                    document.getElementById('userStatusText').textContent = 'Connected';
+                    loadInitialData();
+                } else {
+                    firestoreWithRetry(() => signInAnonymously(auth))
+                        .then(() => { console.log('Signed in anonymously'); hideLoading(); })
+                        .catch((error) => {
+                            console.error('Auth error:', error);
+                            document.getElementById('userStatusText').textContent = 'Connection Error';
+                            showToast('Failed to connect to server. Check your Firestore config.', 'error');
+                            hideLoading();
+                        });
+                }
+            });
+        }
+        
+        function loadInitialData() {
+            if (!currentUser) return;
+            loadClients();
+            loadProducts();
+            loadActivities();
+        }
+        
+        // ── Event Listeners ──
+        function setupEventListeners() {
+            // Reports
+            document.getElementById('generateFinancialReport').addEventListener('click', generateFinancialReport);
+            document.getElementById('exportData').addEventListener('click', exportData);
+            document.getElementById('saveReport').addEventListener('click', saveReport);
+            document.getElementById('printReport').addEventListener('click', printReport);
+
+            // View Detail Modal
+            document.getElementById('closeViewDetail').addEventListener('click', () => document.getElementById('viewDetailModal').classList.add('hidden'));
+            document.getElementById('viewDetailModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add('hidden'); });
+            
+            // Clients
+            document.getElementById('newClientBtn').addEventListener('click', () => document.getElementById('newClientModal').classList.remove('hidden'));
+            document.getElementById('cancelNewClient').addEventListener('click', () => document.getElementById('newClientModal').classList.add('hidden'));
+            document.getElementById('newClientForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('clientName').value;
+                const email = document.getElementById('clientEmail').value;
+                if (!isValidEmail(email)) { showToast('Please enter a valid email address', 'error'); return; }
+                if (validateRequiredFields([document.getElementById('clientName'), document.getElementById('clientEmail')])) {
+                    await addClient({ name, email, phone: document.getElementById('clientPhone').value, address: document.getElementById('clientAddress').value, status: 'active' });
+                    document.getElementById('newClientForm').reset();
+                    document.getElementById('newClientModal').classList.add('hidden');
+                }
+            });
+            document.getElementById('clientList').addEventListener('click', (e) => {
+                const id = e.target.getAttribute('data-id');
+                if (e.target.classList.contains('edit-client-btn')) openEditClientModal(id);
+                if (e.target.classList.contains('delete-client-btn')) deleteClient(id);
+            });
+            document.getElementById('cancelEditClient').addEventListener('click', () => document.getElementById('editClientModal').classList.add('hidden'));
+            document.getElementById('editClientForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('editClientId').value;
+                const email = document.getElementById('editClientEmail').value;
+                if (!isValidEmail(email)) { showToast('Please enter a valid email address', 'error'); return; }
+                if (validateRequiredFields([document.getElementById('editClientName'), document.getElementById('editClientEmail')])) {
+                    await updateClient(id, { name: document.getElementById('editClientName').value, email, phone: document.getElementById('editClientPhone').value, address: document.getElementById('editClientAddress').value, status: document.getElementById('editClientStatus').value });
+                    document.getElementById('editClientModal').classList.add('hidden');
+                }
+            });
+            
+            // Products
+            document.getElementById('newProductBtn').addEventListener('click', () => document.getElementById('newProductModal').classList.remove('hidden'));
+            document.getElementById('cancelNewProduct').addEventListener('click', () => document.getElementById('newProductModal').classList.add('hidden'));
+            document.getElementById('newProductForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (validateRequiredFields([document.getElementById('productName'), document.getElementById('productPrice')])) {
+                    await addProduct({ name: document.getElementById('productName').value, price: parseFloat(document.getElementById('productPrice').value), description: document.getElementById('productDescription').value });
+                    document.getElementById('newProductForm').reset();
+                    document.getElementById('newProductModal').classList.add('hidden');
+                }
+            });
+            document.getElementById('productList').addEventListener('click', (e) => {
+                const id = e.target.getAttribute('data-id');
+                if (e.target.classList.contains('edit-product-btn')) openEditProductModal(id);
+                if (e.target.classList.contains('delete-product-btn')) deleteProduct(id);
+            });
+            document.getElementById('cancelEditProduct').addEventListener('click', () => document.getElementById('editProductModal').classList.add('hidden'));
+            document.getElementById('editProductForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (validateRequiredFields([document.getElementById('editProductName'), document.getElementById('editProductPrice')])) {
+                    await updateProduct(document.getElementById('editProductId').value, { name: document.getElementById('editProductName').value, price: parseFloat(document.getElementById('editProductPrice').value), description: document.getElementById('editProductDescription').value });
+                    document.getElementById('editProductModal').classList.add('hidden');
+                }
+            });
+            
+            // Quotes
+            document.getElementById('addQuoteItemBtn').addEventListener('click', addQuoteItem);
+            document.getElementById('quoteItemsContainer').addEventListener('input', (e) => {
+                if (e.target.classList.contains('quote-item-qty') || e.target.classList.contains('quote-item-price')) calculateQuoteTotals();
+            });
+            document.getElementById('quoteItemsContainer').addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-quote-item-btn')) { e.target.closest('.quote-item').remove(); calculateQuoteTotals(); }
+            });
+            document.getElementById('newQuoteForm').addEventListener('submit', async (e) => { e.preventDefault(); await saveQuote(); });
+            document.getElementById('cancelNewQuote').addEventListener('click', () => {
+                document.getElementById('newQuoteForm').reset();
+                document.getElementById('quoteItemsContainer').innerHTML = '';
+                calculateQuoteTotals();
+                document.querySelector('[data-tab="dashboard"]').click();
+            });
+            document.getElementById('quoteList').addEventListener('click', (e) => handleQuoteAction(e));
+            document.getElementById('newQuoteBtnTab').addEventListener('click', () => document.querySelector('[data-tab="new-quote"]').click());
+            
+            // Invoices
+            document.getElementById('newInvoiceBtn').addEventListener('click', () => { document.getElementById('newInvoiceModal').classList.remove('hidden'); loadClientsAndProductsForInvoice(); });
+            document.getElementById('cancelNewInvoice').addEventListener('click', () => document.getElementById('newInvoiceModal').classList.add('hidden'));
+            document.getElementById('addInvoiceItemBtn').addEventListener('click', addInvoiceItem);
+            document.getElementById('invoiceItemsContainer').addEventListener('input', (e) => {
+                if (e.target.classList.contains('invoice-item-qty') || e.target.classList.contains('invoice-item-price')) calculateInvoiceTotals();
+            });
+            document.getElementById('invoiceItemsContainer').addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-invoice-item-btn')) { e.target.closest('.invoice-item').remove(); calculateInvoiceTotals(); }
+            });
+            document.getElementById('newInvoiceForm').addEventListener('submit', async (e) => { e.preventDefault(); await saveInvoice(); });
+            document.getElementById('invoiceList').addEventListener('click', (e) => handleInvoiceAction(e));
+        }
+        
+        // ── Quote Actions ──
+        function handleQuoteAction(e) {
+            const id = e.target.getAttribute('data-id');
+            if (!id) return;
+            if (e.target.classList.contains('view-quote-btn')) viewQuote(id);
+            if (e.target.classList.contains('edit-quote-btn')) editQuote(id);
+            if (e.target.classList.contains('delete-quote-btn')) deleteQuote(id);
+            if (e.target.classList.contains('convert-to-invoice-btn')) convertQuoteToInvoice(id);
+        }
+        
+        function viewQuote(id) {
+            const q = quotes.find(x => x.id === id);
+            if (!q) return;
+            const client = clients.find(c => c.id === q.clientId);
+            showDetailModal('Quote', [
+                ['Quote #', id.substring(0, 8)],
+                ['Client', client?.name || 'N/A'],
+                ['Date', safeDate(q.quoteDate).toLocaleDateString()],
+                ['Status', `<span class="status-badge ${q.status === 'approved' ? 'bg-green-600' : q.status === 'sent' ? 'bg-blue-600' : 'bg-yellow-600'}">${q.status}</span>`],
+                ['Subtotal', formatCurrency(q.subtotal)],
+                ['VAT (15%)', formatCurrency(q.tax)],
+                ['Total', formatCurrency(q.total)],
+                ['Items', `${(q.items || []).length}`]
+            ]);
+        }
+        
+        function editQuote(id) {
+            const q = quotes.find(x => x.id === id);
+            if (!q) return;
+            document.querySelector('[data-tab="new-quote"]').click();
+            document.getElementById('quoteClient').value = q.clientId;
+            document.getElementById('quoteDate').value = safeDate(q.quoteDate).toISOString().split('T')[0];
+            document.getElementById('quoteItemsContainer').innerHTML = '';
+            (q.items || []).forEach(item => {
+                addQuoteItem();
+                const lastItem = document.querySelector('#quoteItemsContainer .quote-item:last-child');
+                if (lastItem) {
+                    lastItem.querySelector('.quote-item-product').value = item.productId;
+                    lastItem.querySelector('.quote-item-qty').value = item.qty;
+                    lastItem.querySelector('.quote-item-price').value = item.price;
+                }
+            });
+            calculateQuoteTotals();
+            // Store quote ID for update
+            document.getElementById('newQuoteForm').dataset.editQuoteId = id;
+            showToast('Editing quote. Save to update.', 'info');
+        }
+        
+        async function convertQuoteToInvoice(id) {
+            const q = quotes.find(x => x.id === id);
+            if (!q) return;
+            if (!confirm('Convert this quote to an invoice?')) return;
+            document.querySelector('[data-tab="invoices"]').click();
+            document.getElementById('newInvoiceModal').classList.remove('hidden');
+            loadClientsAndProductsForInvoice();
+            document.getElementById('invoiceClient').value = q.clientId;
+            document.getElementById('invoiceDate').value = new Date().toISOString().split('T')[0];
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 30);
+            document.getElementById('invoiceDueDate').value = dueDate.toISOString().split('T')[0];
+            document.getElementById('invoiceItemsContainer').innerHTML = '';
+            (q.items || []).forEach(item => {
+                addInvoiceItem();
+                const lastItem = document.querySelector('#invoiceItemsContainer .invoice-item:last-child');
+                if (lastItem) {
+                    lastItem.querySelector('.invoice-item-product').value = item.productId;
+                    lastItem.querySelector('.invoice-item-qty').value = item.qty;
+                    lastItem.querySelector('.invoice-item-price').value = item.price;
+                }
+            });
+            calculateInvoiceTotals();
+            showToast('Quote converted. Complete the invoice and save.', 'info');
+        }
+        
+        // ── Invoice Actions ──
+        function handleInvoiceAction(e) {
+            const id = e.target.getAttribute('data-id');
+            if (!id) return;
+            if (e.target.classList.contains('view-invoice-btn')) viewInvoice(id);
+            if (e.target.classList.contains('edit-invoice-btn')) editInvoice(id);
+            if (e.target.classList.contains('delete-invoice-btn')) deleteInvoice(id);
+            if (e.target.classList.contains('mark-paid-btn')) markInvoiceStatus(id, 'paid');
+            if (e.target.classList.contains('mark-sent-btn')) markInvoiceStatus(id, 'sent');
+        }
+        
+        function viewInvoice(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) return;
+            const client = clients.find(c => c.id === inv.clientId);
+            showDetailModal('Invoice', [
+                ['Invoice #', id.substring(0, 8)],
+                ['Client', client?.name || 'N/A'],
+                ['Issue Date', safeDate(inv.invoiceDate).toLocaleDateString()],
+                ['Due Date', safeDate(inv.dueDate).toLocaleDateString()],
+                ['Status', `<span class="status-badge ${inv.status === 'paid' ? 'bg-green-600' : inv.status === 'sent' ? 'bg-blue-600' : inv.status === 'overdue' ? 'bg-red-600' : 'bg-yellow-600'}">${inv.status || 'draft'}</span>`],
+                ['Subtotal', formatCurrency(inv.subtotal)],
+                ['VAT (15%)', formatCurrency(inv.tax)],
+                ['Total', formatCurrency(inv.total)]
+            ]);
+        }
+        
+        function editInvoice(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) return;
+            document.querySelector('[data-tab="invoices"]').click();
+            document.getElementById('newInvoiceModal').classList.remove('hidden');
+            loadClientsAndProductsForInvoice();
+            document.getElementById('invoiceClient').value = inv.clientId;
+            document.getElementById('invoiceDate').value = safeDate(inv.invoiceDate).toISOString().split('T')[0];
+            document.getElementById('invoiceDueDate').value = safeDate(inv.dueDate).toISOString().split('T')[0];
+            document.getElementById('invoiceItemsContainer').innerHTML = '';
+            (inv.items || []).forEach(item => {
+                addInvoiceItem();
+                const lastItem = document.querySelector('#invoiceItemsContainer .invoice-item:last-child');
+                if (lastItem) { lastItem.querySelector('.invoice-item-product').value = item.productId; lastItem.querySelector('.invoice-item-qty').value = item.qty; lastItem.querySelector('.invoice-item-price').value = item.price; }
+            });
+            calculateInvoiceTotals();
+            document.getElementById('newInvoiceForm').dataset.editInvoiceId = id;
+            showToast('Editing invoice. Save to update.', 'info');
+        }
+        
+        async function markInvoiceStatus(id, status) {
+            try {
+                await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'invoices'), id), { status }));
+                showToast(`Invoice marked as ${status}`, 'success');
+                await addActivity('invoice', `Invoice ${id.substring(0,6)} marked as ${status}`, id);
+            } catch (e) { showToast('Error updating invoice status', 'error'); }
+        }
+        
+        // ── Quotes CRUD ──
+        function loadQuotes() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'quotes'));
+            onSnapshot(query(ref, orderBy('createdAt', 'desc')), (snap) => {
+                quotes = [];
+                snap.forEach(d => quotes.push({ id: d.id, ...d.data() }));
+                renderQuotes();
+            }, (e) => { console.error('Quotes load error:', e); showToast('Error loading quotes', 'error'); });
+        }
+        
+        function renderQuotes() {
+            const list = document.getElementById('quoteList');
+            if (!list) return;
+            list.innerHTML = '';
+            quotes.forEach(q => {
+                const client = clients.find(c => c.id === q.clientId);
+                const total = (q.items || []).reduce((s, i) => s + (i.qty * i.price), 0);
+                const tax = total * VAT_RATE;
+                const grandTotal = total + tax;
+                const dateStr = safeDate(q.quoteDate).toLocaleDateString();
+                const statusClass = q.status === 'sent' ? 'bg-blue-500' : q.status === 'accepted' ? 'bg-green-500' : q.status === 'rejected' ? 'bg-red-500' : 'bg-yellow-500';
+                list.innerHTML += `<tr class="border-b border-brand-steel-blue/20">
+                    <td class="py-2">${q.id.substring(0, 8)}</td>
+                    <td class="py-2">${client?.name || 'N/A'}</td>
+                    <td class="py-2">${dateStr}</td>
+                    <td class="py-2 text-right">${formatCurrency(grandTotal)}</td>
+                    <td class="py-2 text-center"><span class="status-badge ${statusClass}">${q.status || 'draft'}</span></td>
+                    <td class="py-2 text-right">
+                        <button data-id="${q.id}" class="text-brand-electric-blue hover:underline text-sm view-quote-btn">View</button>
+                        <button data-id="${q.id}" class="text-brand-electric-blue hover:underline text-sm ml-2 edit-quote-btn">Edit</button>
+                        <button data-id="${q.id}" class="text-brand-steel-blue hover:underline text-sm ml-2 convert-to-invoice-btn">To Invoice</button>
+                        <button data-id="${q.id}" class="text-red-500 hover:underline text-sm ml-2 delete-quote-btn">Delete</button>
+                    </td></tr>`;
+            });
+        }
+        
+        async function saveQuote() {
+            const clientId = document.getElementById('quoteClient').value;
+            const quoteDate = document.getElementById('quoteDate').value;
+            if (!clientId || !quoteDate) { showToast('Please select a client and a date', 'error'); return; }
+            
+            const items = [];
+            let valid = true;
+            document.querySelectorAll('.quote-item').forEach(item => {
+                const productId = item.querySelector('.quote-item-product').value;
+                const qty = parseInt(item.querySelector('.quote-item-qty').value, 10);
+                const price = parseFloat(item.querySelector('.quote-item-price').value);
+                if (!productId || !qty || !price) valid = false;
+                items.push({ productId, qty, price });
+            });
+            if (!valid || items.length === 0) { showToast('Please fill in all quote item details', 'error'); return; }
+            
+            const subtotal = parseCurrency(document.getElementById('quoteSubtotal').textContent);
+            const tax = parseCurrency(document.getElementById('quoteTax').textContent);
+            const total = parseCurrency(document.getElementById('quoteTotal').textContent);
+            
+            const quoteData = { clientId, quoteDate: Timestamp.fromDate(new Date(quoteDate)), items, subtotal, tax, total, status: 'draft', createdAt: serverTimestamp() };
+            
+            try {
+                const editId = document.getElementById('newQuoteForm').dataset.editQuoteId;
+                if (editId) {
+                    await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'quotes'), editId), quoteData));
+                    delete document.getElementById('newQuoteForm').dataset.editQuoteId;
+                    showToast('Quote updated successfully', 'success');
+                } else {
+                    const ref = collection(db, getUserPath(currentUser.uid, 'quotes'));
+                    const docRef = await firestoreWithRetry(() => addDoc(ref, quoteData));
+                    await addActivity('quote', `New quote created for ${clients.find(c => c.id === clientId)?.name || 'client'}`, docRef.id);
+                    showToast('Quote saved successfully', 'success');
+                }
+                document.getElementById('newQuoteForm').reset();
+                document.getElementById('quoteItemsContainer').innerHTML = '';
+                calculateQuoteTotals();
+                document.querySelector('[data-tab="quotations"]').click();
+            } catch (e) { console.error('Save quote error:', e); showToast('Error saving quote', 'error'); }
+        }
+        
+        function addQuoteItem() {
+            const container = document.getElementById('quoteItemsContainer');
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-4 quote-item bg-brand-navy-dark p-3 rounded-lg';
+            div.innerHTML = `<select class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue quote-item-product" required>
+                <option value="">Select a product</option>${products.map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} - ${formatCurrency(p.price)}</option>`).join('')}</select>
+                <input type="number" class="w-20 bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue quote-item-qty" value="1" min="1" required>
+                <input type="number" step="0.01" class="w-28 bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue quote-item-price" placeholder="Price" required>
+                <button type="button" class="text-red-500 hover:text-red-400 remove-quote-item-btn"><i data-lucide="trash-2" class="w-5 h-5"></i></button>`;
+            container.appendChild(div);
+            div.querySelector('.quote-item-product').addEventListener('change', function() {
+                const price = this.options[this.selectedIndex].getAttribute('data-price');
+                if (price) div.querySelector('.quote-item-price').value = price;
+                calculateQuoteTotals();
+            });
+            lucide.createIcons();
+        }
+        
+        function calculateQuoteTotals() {
+            let subtotal = 0;
+            document.querySelectorAll('.quote-item').forEach(item => {
+                subtotal += (parseFloat(item.querySelector('.quote-item-qty').value) || 0) * (parseFloat(item.querySelector('.quote-item-price').value) || 0);
+            });
+            const tax = subtotal * VAT_RATE;
+            document.getElementById('quoteSubtotal').textContent = formatCurrency(subtotal);
+            document.getElementById('quoteTax').textContent = formatCurrency(tax);
+            document.getElementById('quoteTotal').textContent = formatCurrency(subtotal + tax);
+        }
+        
+        async function deleteQuote(id) {
+            if (!confirm('Are you sure you want to delete this quote?')) return;
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'quotes'), id)));
+                showToast('Quote deleted', 'success');
+            } catch (e) { showToast('Error deleting quote', 'error'); }
+        }
+        
+        // ── Invoices CRUD ──
+        function loadInvoices() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'invoices'));
+            onSnapshot(query(ref, orderBy('createdAt', 'desc')), (snap) => {
+                invoices = [];
+                snap.forEach(d => invoices.push({ id: d.id, ...d.data() }));
+                renderInvoices();
+            }, (e) => { console.error('Invoices load error:', e); showToast('Error loading invoices', 'error'); });
+        }
+        
+        function renderInvoices() {
+            const list = document.getElementById('invoiceList');
+            if (!list) return;
+            list.innerHTML = '';
+            invoices.forEach(inv => {
+                const client = clients.find(c => c.id === inv.clientId);
+                const total = (inv.items || []).reduce((s, i) => s + (i.qty * i.price), 0);
+                const tax = total * VAT_RATE;
+                const grandTotal = total + tax;
+                const statusClass = inv.status === 'paid' ? 'bg-green-500' : inv.status === 'sent' ? 'bg-blue-500' : inv.status === 'overdue' ? 'bg-red-500' : 'bg-yellow-500';
+                list.innerHTML += `<tr class="border-b border-brand-steel-blue/20">
+                    <td class="py-2">${inv.id.substring(0, 8)}</td>
+                    <td class="py-2">${client?.name || 'N/A'}</td>
+                    <td class="py-2">${safeDate(inv.invoiceDate).toLocaleDateString()}</td>
+                    <td class="py-2">${safeDate(inv.dueDate).toLocaleDateString()}</td>
+                    <td class="py-2 text-right">${formatCurrency(grandTotal)}</td>
+                    <td class="py-2 text-center"><span class="status-badge ${statusClass}">${inv.status || 'draft'}</span></td>
+                    <td class="py-2 text-right">
+                        <button data-id="${inv.id}" class="text-brand-electric-blue hover:underline text-sm view-invoice-btn">View</button>
+                        <button data-id="${inv.id}" class="text-brand-electric-blue hover:underline text-sm ml-2 edit-invoice-btn">Edit</button>
+                        ${inv.status !== 'paid' ? `<button data-id="${inv.id}" class="text-green-500 hover:underline text-sm ml-2 mark-paid-btn">Paid</button>` : ''}
+                        ${inv.status === 'draft' ? `<button data-id="${inv.id}" class="text-brand-steel-blue hover:underline text-sm ml-2 mark-sent-btn">Sent</button>` : ''}
+                        <button data-id="${inv.id}" class="text-red-500 hover:underline text-sm ml-2 delete-invoice-btn">Delete</button>
+                    </td></tr>`;
+            });
+        }
+        
+        async function saveInvoice() {
+            const clientId = document.getElementById('invoiceClient').value;
+            const invoiceDate = document.getElementById('invoiceDate').value;
+            const dueDate = document.getElementById('invoiceDueDate').value;
+            if (!clientId || !invoiceDate || !dueDate) { showToast('Please select a client, invoice date, and due date', 'error'); return; }
+            
+            const items = [];
+            let valid = true;
+            document.querySelectorAll('.invoice-item').forEach(item => {
+                const productId = item.querySelector('.invoice-item-product').value;
+                const qty = parseInt(item.querySelector('.invoice-item-qty').value, 10);
+                const price = parseFloat(item.querySelector('.invoice-item-price').value);
+                if (!productId || !qty || !price) valid = false;
+                items.push({ productId, qty, price });
+            });
+            if (!valid || items.length === 0) { showToast('Please fill in all invoice item details', 'error'); return; }
+            
+            const subtotal = parseCurrency(document.getElementById('invoiceSubtotal').textContent);
+            const tax = parseCurrency(document.getElementById('invoiceTax').textContent);
+            const total = parseCurrency(document.getElementById('invoiceTotal').textContent);
+            
+            const invoiceData = { clientId, invoiceDate: Timestamp.fromDate(new Date(invoiceDate)), dueDate: Timestamp.fromDate(new Date(dueDate)), items, subtotal, tax, total, status: 'draft', createdAt: serverTimestamp() };
+            
+            try {
+                const editId = document.getElementById('newInvoiceForm').dataset.editInvoiceId;
+                if (editId) {
+                    await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'invoices'), editId), invoiceData));
+                    delete document.getElementById('newInvoiceForm').dataset.editInvoiceId;
+                    showToast('Invoice updated successfully', 'success');
+                } else {
+                    const ref = collection(db, getUserPath(currentUser.uid, 'invoices'));
+                    const docRef = await firestoreWithRetry(() => addDoc(ref, invoiceData));
+                    await addActivity('invoice', `New invoice created for ${clients.find(c => c.id === clientId)?.name || 'client'}`, docRef.id);
+                    showToast('Invoice saved successfully', 'success');
+                }
+                document.getElementById('newInvoiceForm').reset();
+                document.getElementById('invoiceItemsContainer').innerHTML = '';
+                document.getElementById('newInvoiceModal').classList.add('hidden');
+                calculateInvoiceTotals();
+            } catch (e) { console.error('Save invoice error:', e); showToast('Error saving invoice', 'error'); }
+        }
+        
+        function addInvoiceItem() {
+            const container = document.getElementById('invoiceItemsContainer');
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-4 invoice-item bg-brand-navy-dark p-3 rounded-lg';
+            div.innerHTML = `<select class="w-full bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue invoice-item-product" required>
+                <option value="">Select a product</option>${products.map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} - ${formatCurrency(p.price)}</option>`).join('')}</select>
+                <input type="number" class="w-20 bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue invoice-item-qty" value="1" min="1" required>
+                <input type="number" step="0.01" class="w-28 bg-brand-navy border border-brand-steel-blue rounded-lg py-2 px-4 text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue invoice-item-price" placeholder="Price" required>
+                <button type="button" class="text-red-500 hover:text-red-400 remove-invoice-item-btn"><i data-lucide="trash-2" class="w-5 h-5"></i></button>`;
+            container.appendChild(div);
+            div.querySelector('.invoice-item-product').addEventListener('change', function() {
+                const price = this.options[this.selectedIndex].getAttribute('data-price');
+                if (price) div.querySelector('.invoice-item-price').value = price;
+                calculateInvoiceTotals();
+            });
+            lucide.createIcons();
+        }
+        
+        function calculateInvoiceTotals() {
+            let subtotal = 0;
+            document.querySelectorAll('.invoice-item').forEach(item => {
+                subtotal += (parseFloat(item.querySelector('.invoice-item-qty').value) || 0) * (parseFloat(item.querySelector('.invoice-item-price').value) || 0);
+            });
+            const tax = subtotal * VAT_RATE;
+            document.getElementById('invoiceSubtotal').textContent = formatCurrency(subtotal);
+            document.getElementById('invoiceTax').textContent = formatCurrency(tax);
+            document.getElementById('invoiceTotal').textContent = formatCurrency(subtotal + tax);
+        }
+        
+        async function deleteInvoice(id) {
+            if (!confirm('Are you sure you want to delete this invoice?')) return;
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'invoices'), id)));
+                showToast('Invoice deleted', 'success');
+            } catch (e) { showToast('Error deleting invoice', 'error'); }
+        }
+        
+        function loadClientsAndProductsForQuote() {
+            const sel = document.getElementById('quoteClient');
+            sel.innerHTML = '<option value="">Select a client</option>' + clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+        
+        function loadClientsAndProductsForInvoice() {
+            const sel = document.getElementById('invoiceClient');
+            sel.innerHTML = '<option value="">Select a client</option>' + clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+        
+        // ── Clients CRUD ──
+        function loadClients() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'clients'));
+            onSnapshot(query(ref, orderBy('name')), (snap) => {
+                clients = [];
+                snap.forEach(d => clients.push({ id: d.id, ...d.data() }));
+                renderClients();
+                hideLoading();
+            }, (e) => { console.error('Clients load error:', e); showToast('Error loading clients', 'error'); hideLoading(); });
+        }
+        
+        function renderClients() {
+            const list = document.getElementById('clientList');
+            if (!list) return;
+            list.innerHTML = '';
+            clients.forEach(c => {
+                list.innerHTML += `<tr class="border-b border-brand-steel-blue/20">
+                    <td class="py-2">${c.name}</td><td class="py-2">${c.email}</td><td class="py-2">${c.phone || '-'}</td>
+                    <td class="py-2"><span class="status-badge ${c.status === 'active' ? 'bg-green-500' : 'bg-red-500'}">${c.status}</span></td>
+                    <td class="py-2 text-right">
+                        <button data-id="${c.id}" class="text-brand-electric-blue hover:underline text-sm edit-client-btn">Edit</button>
+                        <button data-id="${c.id}" class="text-red-500 hover:underline text-sm ml-2 delete-client-btn">Delete</button>
+                    </td></tr>`;
+            });
+        }
+        
+        async function addClient(data) {
+            try {
+                const ref = collection(db, getUserPath(currentUser.uid, 'clients'));
+                const docRef = await firestoreWithRetry(() => addDoc(ref, { ...data, createdAt: serverTimestamp() }));
+                await addActivity('client', `New client added: ${data.name}`, docRef.id);
+                showToast('Client added successfully', 'success');
+            } catch (e) { showToast('Error adding client', 'error'); }
+        }
+        
+        function openEditClientModal(id) {
+            const c = clients.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('editClientId').value = c.id;
+            document.getElementById('editClientName').value = c.name;
+            document.getElementById('editClientEmail').value = c.email;
+            document.getElementById('editClientPhone').value = c.phone || '';
+            document.getElementById('editClientAddress').value = c.address || '';
+            document.getElementById('editClientStatus').value = c.status;
+            document.getElementById('editClientModal').classList.remove('hidden');
+        }
+        
+        async function updateClient(id, data) {
+            try {
+                await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'clients'), id), data));
+                showToast('Client updated', 'success');
+            } catch (e) { showToast('Error updating client', 'error'); }
+        }
+        
+        async function deleteClient(id) {
+            if (!confirm('Are you sure you want to delete this client?')) return;
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'clients'), id)));
+                showToast('Client deleted', 'success');
+            } catch (e) { showToast('Error deleting client', 'error'); }
+        }
+        
+        // ── Products CRUD ──
+        function loadProducts() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'products'));
+            onSnapshot(query(ref, orderBy('name')), (snap) => {
+                products = [];
+                snap.forEach(d => products.push({ id: d.id, ...d.data() }));
+                renderProducts();
+            }, (e) => { console.error('Products load error:', e); showToast('Error loading products', 'error'); });
+        }
+        
+        function renderProducts() {
+            const list = document.getElementById('productList');
+            if (!list) return;
+            list.innerHTML = '';
+            products.forEach(p => {
+                list.innerHTML += `<tr class="border-b border-brand-steel-blue/20">
+                    <td class="py-2">${p.name}</td><td class="py-2">${formatCurrency(p.price)}</td><td class="py-2 text-brand-slate-grey">${p.description || '-'}</td>
+                    <td class="py-2 text-right">
+                        <button data-id="${p.id}" class="text-brand-electric-blue hover:underline text-sm edit-product-btn">Edit</button>
+                        <button data-id="${p.id}" class="text-red-500 hover:underline text-sm ml-2 delete-product-btn">Delete</button>
+                    </td></tr>`;
+            });
+        }
+        
+        async function addProduct(data) {
+            try {
+                const ref = collection(db, getUserPath(currentUser.uid, 'products'));
+                const docRef = await firestoreWithRetry(() => addDoc(ref, { ...data, createdAt: serverTimestamp() }));
+                await addActivity('product', `New product added: ${data.name}`, docRef.id);
+                showToast('Product added', 'success');
+            } catch (e) { showToast('Error adding product', 'error'); }
+        }
+        
+        function openEditProductModal(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('editProductId').value = p.id;
+            document.getElementById('editProductName').value = p.name;
+            document.getElementById('editProductPrice').value = p.price;
+            document.getElementById('editProductDescription').value = p.description || '';
+            document.getElementById('editProductModal').classList.remove('hidden');
+        }
+        
+        async function updateProduct(id, data) {
+            try {
+                await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'products'), id), data));
+                showToast('Product updated', 'success');
+            } catch (e) { showToast('Error updating product', 'error'); }
+        }
+        
+        async function deleteProduct(id) {
+            if (!confirm('Are you sure you want to delete this product?')) return;
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'products'), id)));
+                showToast('Product deleted', 'success');
+            } catch (e) { showToast('Error deleting product', 'error'); }
+        }
+        
+        // ── Dashboard ──
+        async function loadDashboardData() {
+            if (!currentUser) return;
+            try {
+                document.getElementById('quotesCount').textContent = quotes.length;
+                document.getElementById('invoicesCount').textContent = invoices.length;
+                
+                let totalIncome = 0;
+                invoices.filter(i => i.status === 'paid').forEach(i => {
+                    const t = (i.items || []).reduce((s, it) => s + (it.qty * it.price), 0);
+                    totalIncome += t + (t * VAT_RATE);
+                });
+                document.getElementById('totalIncome').textContent = formatCurrency(totalIncome);
+                
+                let totalExpenses = 0;
+                expenses.forEach(e => totalExpenses += (e.amount || 0));
+                document.getElementById('totalExpenses').textContent = formatCurrency(totalExpenses);
+                
+                initPerformanceChart();
+            } catch (e) { console.error('Dashboard load error:', e); }
+        }
+        
+        function initPerformanceChart() {
+            const ctx = document.getElementById('performanceChart');
+            if (!ctx) return;
+            if (performanceChart) performanceChart.destroy();
+            
+            const months = [];
+            const incomeData = [];
+            const expenseData = [];
+            const now = new Date();
+            
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                months.push(d.toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' }));
+                
+                let mIncome = 0, mExpense = 0;
+                invoices.filter(inv => inv.status === 'paid').forEach(inv => {
+                    const invDate = safeDate(inv.invoiceDate);
+                    if (invDate.getMonth() === d.getMonth() && invDate.getFullYear() === d.getFullYear()) {
+                        const t = (inv.items || []).reduce((s, it) => s + (it.qty * it.price), 0);
+                        mIncome += t + (t * VAT_RATE);
+                    }
+                });
+                expenses.filter(exp => {
+                    const expDate = safeDate(exp.date);
+                    return expDate.getMonth() === d.getMonth() && expDate.getFullYear() === d.getFullYear();
+                }).forEach(exp => mExpense += (exp.amount || 0));
+                
+                incomeData.push(mIncome);
+                expenseData.push(mExpense);
+            }
+            
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'Income', data: incomeData, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#10B981' },
+                        { label: 'Expenses', data: expenseData, borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#EF4444' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#fff' } } },
+                    scales: {
+                        x: { ticks: { color: '#708090' }, grid: { color: 'rgba(70,130,180,0.2)' } },
+                        y: { ticks: { color: '#708090', callback: v => formatCurrency(v) }, grid: { color: 'rgba(70,130,180,0.2)' } }
+                    }
+                }
+            });
+        }
+        
+        // ── Calendar ──
+        function initCalendar() {
+            const container = document.getElementById('calendarContainer');
+            if (!container || calendarInstance) return;
+            
+            calendarInstance = new FullCalendar.Calendar(container, {
+                initialView: 'dayGridMonth',
+                themeSystem: 'standard',
+                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listWeek' },
+                height: 'auto',
+                events: getCalendarEvents(),
+                eventClick: (info) => {
+                    const e = events.find(ev => ev.id === info.event.id);
+                    if (e) showToast(`${e.title} - ${safeDate(e.start).toLocaleDateString()}`, 'info', 4000);
+                }
+            });
+            calendarInstance.render();
+            loadCalendarEvents();
+        }
+        
+        function getCalendarEvents() {
+            return events.map(e => ({ id: e.id, title: e.title, start: safeDate(e.start).toISOString(), end: e.end ? safeDate(e.end).toISOString() : undefined, backgroundColor: e.color || '#007BFF' }));
+        }
+        
+        function loadCalendarEvents() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'events'));
+            onSnapshot(query(ref, orderBy('start')), (snap) => {
+                events = [];
+                snap.forEach(d => events.push({ id: d.id, ...d.data() }));
+                if (calendarInstance) {
+                    calendarInstance.removeAllEvents();
+                    calendarInstance.addEventSource(getCalendarEvents());
+                }
+            }, (e) => console.error('Calendar events load error:', e));
+        }
+        
+        // ── Financials Tab ──
+        async function loadFinancialsData() {
+            if (!currentUser) return;
+            try {
+                let totalRevenue = 0;
+                invoices.filter(i => i.status === 'paid').forEach(i => {
+                    const t = (i.items || []).reduce((s, it) => s + (it.qty * it.price), 0);
+                    totalRevenue += t + (t * VAT_RATE);
+                });
+                let totalExpenses = 0;
+                expenses.forEach(e => totalExpenses += (e.amount || 0));
+                
+                document.getElementById('finTotalRevenue').textContent = formatCurrency(totalRevenue);
+                document.getElementById('finTotalExpenses').textContent = formatCurrency(totalExpenses);
+                const netProfit = totalRevenue - totalExpenses;
+                const netEl = document.getElementById('finNetProfit');
+                netEl.textContent = formatCurrency(netProfit);
+                netEl.className = 'text-2xl font-bold ' + (netProfit >= 0 ? 'text-green-500' : 'text-red-500');
+                
+                // Outstanding invoices
+                const outstanding = invoices.filter(i => i.status !== 'paid');
+                const outContainer = document.getElementById('outstandingInvoices');
+                outContainer.innerHTML = outstanding.length === 0
+                    ? '<p class="text-brand-slate-grey text-center py-4">No outstanding invoices</p>'
+                    : outstanding.slice(0, 10).map(inv => {
+                        const client = clients.find(c => c.id === inv.clientId);
+                        const t = (inv.items || []).reduce((s, it) => s + (it.qty * it.price), 0);
+                        const total = t + (t * VAT_RATE);
+                        const isOverdue = safeDate(inv.dueDate) < new Date() && inv.status !== 'paid';
+                        return `<div class="flex justify-between items-center p-3 bg-brand-navy-dark rounded-lg">
+                            <div><p class="text-sm font-medium">${client?.name || 'N/A'}</p><p class="text-xs text-brand-slate-grey">Due: ${safeDate(inv.dueDate).toLocaleDateString()}</p></div>
+                            <span class="${isOverdue ? 'text-red-500' : 'text-brand-steel-blue'} font-medium">${formatCurrency(total)}</span></div>`;
+                    }).join('');
+                
+                // Load expenses
+                loadExpenses();
+                initFinancialChart();
+            } catch (e) { console.error('Financials load error:', e); }
+        }
+        
+        function loadExpenses() {
+            if (!currentUser) return;
+            const ref = collection(db, getUserPath(currentUser.uid, 'expenses'));
+            onSnapshot(query(ref, orderBy('date', 'desc')), (snap) => {
+                expenses = [];
+                snap.forEach(d => expenses.push({ id: d.id, ...d.data() }));
+            }, (e) => console.error('Expenses load error:', e));
+        }
+        
+        function initFinancialChart() {
+            const ctx = document.getElementById('financialChart');
+            if (!ctx) return;
+            if (financialChart) financialChart.destroy();
+            
+            let totalRevenue = 0, totalExpenses = 0;
+            invoices.filter(i => i.status === 'paid').forEach(i => { const t = (i.items || []).reduce((s, it) => s + (it.qty * it.price), 0); totalRevenue += t + (t * VAT_RATE); });
+            expenses.forEach(e => totalExpenses += (e.amount || 0));
+            
+            financialChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Revenue', 'Expenses', 'Net Profit'],
+                    datasets: [{
+                        data: [totalRevenue, totalExpenses, Math.max(0, totalRevenue - totalExpenses)],
+                        backgroundColor: ['#10B981', '#EF4444', '#007BFF'],
+                        borderColor: '#001833',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#fff' } } }
+                }
+            });
+        }
+        
+        // ── Financial Reports ──
+        async function generateFinancialReport() {
+            const reportType = document.getElementById('financialReportType').value;
+            const startDate = document.getElementById('reportStartDate').value;
+            const endDate = document.getElementById('reportEndDate').value;
+            if (!startDate || !endDate) { showToast('Please select both start and end dates', 'error'); return; }
+            
+            showLoading('Generating report...');
+            try {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                const invQuery = query(collection(db, getUserPath(currentUser.uid, 'invoices')), where('createdAt', '>=', Timestamp.fromDate(start)), where('createdAt', '<=', Timestamp.fromDate(end)));
+                const expQuery = query(collection(db, getUserPath(currentUser.uid, 'expenses')), where('date', '>=', Timestamp.fromDate(start)), where('date', '<=', Timestamp.fromDate(end)));
+                
+                const [invSnap, expSnap] = await Promise.all([getDocs(invQuery), getDocs(expQuery)]);
+                const periodInvoices = []; invSnap.forEach(d => periodInvoices.push({ id: d.id, ...d.data() }));
+                const periodExpenses = []; expSnap.forEach(d => periodExpenses.push({ id: d.id, ...d.data() }));
+                
+                let reportHtml = '';
+                switch (reportType) {
+                    case 'income-statement': reportHtml = generateIncomeStatement(periodInvoices, periodExpenses, start, end); break;
+                    case 'balance-sheet': reportHtml = generateBalanceSheet(periodInvoices, periodExpenses, start, end); break;
+                    case 'cash-flow': reportHtml = generateCashFlowStatement(periodInvoices, periodExpenses, start, end); break;
+                    case 'profitability': reportHtml = generateProfitabilityAnalysis(periodInvoices, periodExpenses, start, end); break;
+                    default: reportHtml = '<p>Invalid report type</p>';
+                }
+                
+                document.getElementById('reportOutput').innerHTML = reportHtml;
+                document.getElementById('saveReport').classList.remove('hidden');
+                document.getElementById('printReport').classList.remove('hidden');
+                hideLoading();
+                showToast('Report generated successfully', 'success');
+            } catch (e) { console.error('Report error:', e); hideLoading(); showToast('Error generating report', 'error'); }
+        }
+        
+        function generateIncomeStatement(invoices, expenses, startDate, endDate) {
+            const totalRevenue = invoices.filter(i => i.status === 'paid').reduce((s, i) => {
+                const t = (i.items || []).reduce((ss, it) => ss + (it.qty * it.price), 0);
+                return s + t + (t * VAT_RATE);
+            }, 0);
+            const costOfGoodsSold = expenses.filter(e => e.type === 'job').reduce((s, e) => s + (e.amount || 0), 0);
+            const operatingExpenses = expenses.filter(e => e.type === 'business').reduce((s, e) => s + (e.amount || 0), 0);
+            const grossProfit = totalRevenue - costOfGoodsSold;
+            const netIncome = grossProfit - operatingExpenses;
+            
+            return `<h4 class="text-lg font-semibold mb-4 text-brand-electric-blue">Income Statement</h4>
+            <p class="text-brand-slate-grey mb-4">${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}</p>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-brand-navy-dark p-4 rounded-lg"><p class="text-brand-slate-grey">Total Revenue</p><p class="text-xl font-bold">${formatCurrency(totalRevenue)}</p></div>
+                <div class="bg-brand-navy-dark p-4 rounded-lg"><p class="text-brand-slate-grey">Net Income</p><p class="text-xl font-bold ${netIncome >= 0 ? 'text-green-500' : 'text-red-500'}">${formatCurrency(netIncome)}</p></div>
+            </div>
+            <table class="w-full mb-6"><thead><tr class="border-b border-brand-steel-blue"><th class="text-left py-2">Category</th><th class="text-right py-2">Amount</th></tr></thead><tbody>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 font-medium">Total Revenue</td><td class="py-2 text-right">${formatCurrency(totalRevenue)}</td></tr>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 pl-4">Cost of Goods Sold</td><td class="py-2 text-right">${formatCurrency(costOfGoodsSold)}</td></tr>
+                <tr class="border-b border-brand-steel-blue/20 font-bold"><td class="py-2">Gross Profit</td><td class="py-2 text-right">${formatCurrency(grossProfit)}</td></tr>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 pl-4">Operating Expenses</td><td class="py-2 text-right">${formatCurrency(operatingExpenses)}</td></tr>
+                <tr class="font-bold text-lg"><td class="py-2">Net Income</td><td class="py-2 text-right ${netIncome >= 0 ? 'text-green-500' : 'text-red-500'}">${formatCurrency(netIncome)}</td></tr>
+            </tbody></table>
+            <h5 class="font-medium mb-2">Expenses Breakdown</h5>
+            <ul class="list-disc list-inside text-brand-slate-grey">${generateExpenseBreakdown(expenses)}</ul>`;
+        }
+        
+        function generateBalanceSheet(invoices, expenses, startDate, endDate) {
+            const totalAssets = invoices.filter(i => i.status === 'paid').reduce((s, i) => {
+                const t = (i.items || []).reduce((ss, it) => ss + (it.qty * it.price), 0);
+                return s + t + (t * VAT_RATE);
+            }, 10000);
+            const totalLiabilities = expenses.filter(e => e.type === 'business').reduce((s, e) => s + (e.amount || 0), 5000);
+            const totalEquity = totalAssets - totalLiabilities;
+            
+            return `<h4 class="text-lg font-semibold mb-4 text-brand-electric-blue">Balance Sheet</h4>
+            <p class="text-brand-slate-grey mb-4">As of: ${endDate.toLocaleDateString()}</p>
+            <div class="grid grid-cols-2 gap-6">
+                <div><h5 class="font-medium mb-3 text-brand-electric-blue">Assets</h5>
+                    <div class="bg-brand-navy-dark p-4 rounded-lg mb-4"><p class="text-brand-slate-grey">Current Assets</p><p class="text-xl font-bold">${formatCurrency(totalAssets)}</p></div>
+                    <ul class="list-disc list-inside pl-4 text-brand-slate-grey"><li>Cash: ${formatCurrency(totalAssets * 0.7)}</li><li>Accounts Receivable: ${formatCurrency(totalAssets * 0.3)}</li></ul>
+                </div>
+                <div><h5 class="font-medium mb-3 text-brand-electric-blue">Liabilities & Equity</h5>
+                    <div class="bg-brand-navy-dark p-4 rounded-lg mb-4"><p class="text-brand-slate-grey">Total Liabilities</p><p class="text-xl font-bold">${formatCurrency(totalLiabilities)}</p></div>
+                    <div class="bg-brand-navy-dark p-4 rounded-lg mb-4"><p class="text-brand-slate-grey">Total Equity</p><p class="text-xl font-bold">${formatCurrency(totalEquity)}</p></div>
+                </div>
+            </div>
+            <div class="mt-6 p-4 bg-brand-navy-dark rounded-lg"><p class="text-center font-bold">Total Assets: ${formatCurrency(totalAssets)} = Total Liabilities & Equity: ${formatCurrency(totalLiabilities + totalEquity)}</p></div>`;
+        }
+        
+        function generateCashFlowStatement(invoices, expenses, startDate, endDate) {
+            const operatingActivities = invoices.filter(i => i.status === 'paid').reduce((s, i) => {
+                const t = (i.items || []).reduce((ss, it) => ss + (it.qty * it.price), 0);
+                return s + t + (t * VAT_RATE);
+            }, 0);
+            const investingActivities = -expenses.filter(e => e.category === 'equipment').reduce((s, e) => s + (e.amount || 0), 0);
+            const financingActivities = 5000;
+            const netCashFlow = operatingActivities + investingActivities + financingActivities;
+            
+            return `<h4 class="text-lg font-semibold mb-4 text-brand-electric-blue">Cash Flow Statement</h4>
+            <p class="text-brand-slate-grey mb-4">${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}</p>
+            <table class="w-full mb-6"><thead><tr class="border-b border-brand-steel-blue"><th class="text-left py-2">Category</th><th class="text-right py-2">Amount</th></tr></thead><tbody>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 font-medium">Operating Activities</td><td class="py-2 text-right">${formatCurrency(operatingActivities)}</td></tr>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 font-medium">Investing Activities</td><td class="py-2 text-right">${formatCurrency(investingActivities)}</td></tr>
+                <tr class="border-b border-brand-steel-blue/20"><td class="py-2 font-medium">Financing Activities</td><td class="py-2 text-right">${formatCurrency(financingActivities)}</td></tr>
+                <tr class="font-bold text-lg"><td class="py-2">Net Cash Flow</td><td class="py-2 text-right ${netCashFlow >= 0 ? 'text-green-500' : 'text-red-500'}">${formatCurrency(netCashFlow)}</td></tr>
+            </tbody></table>`;
+        }
+        
+        function generateProfitabilityAnalysis(invoices, expenses, startDate, endDate) {
+            const paidInvoices = invoices.filter(i => i.status === 'paid');
+            const totalRevenue = paidInvoices.reduce((s, i) => {
+                const t = (i.items || []).reduce((ss, it) => ss + (it.qty * it.price), 0);
+                return s + t + (t * VAT_RATE);
+            }, 0);
+            const totalJobExpenses = expenses.filter(e => e.type === 'job').reduce((s, e) => s + (e.amount || 0), 0);
+            const totalBusinessExpenses = expenses.filter(e => e.type === 'business').reduce((s, e) => s + (e.amount || 0), 0);
+            const grossProfit = totalRevenue - totalJobExpenses;
+            const netProfit = grossProfit - totalBusinessExpenses;
+            const grossMargin = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+            const netMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+            
+            return `<h4 class="text-lg font-semibold mb-4 text-brand-electric-blue">Profitability Analysis</h4>
+            <p class="text-brand-slate-grey mb-4">${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-brand-navy-dark p-4 rounded-lg"><p class="text-brand-slate-grey">Gross Margin</p><p class="text-xl font-bold ${grossMargin >= 30 ? 'text-green-500' : grossMargin >= 20 ? 'text-yellow-500' : 'text-red-500'}">${grossMargin.toFixed(1)}%</p></div>
+                <div class="bg-brand-navy-dark p-4 rounded-lg"><p class="text-brand-slate-grey">Net Margin</p><p class="text-xl font-bold ${netMargin >= 15 ? 'text-green-500' : netMargin >= 10 ? 'text-yellow-500' : 'text-red-500'}">${netMargin.toFixed(1)}%</p></div>
+                <div class="bg-brand-navy-dark p-4 rounded-lg"><p class="text-brand-slate-grey">Jobs Completed</p><p class="text-xl font-bold">${paidInvoices.length}</p></div>
+            </div>`;
+        }
+        
+        function generateExpenseBreakdown(expenses) {
+            const cats = {};
+            expenses.forEach(e => { cats[e.category || 'other'] = (cats[e.category || 'other'] || 0) + (e.amount || 0); });
+            return Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => `<li>${cat}: ${formatCurrency(amt)}</li>`).join('') || '<li>No expenses recorded</li>';
+        }
+        
+        // ── Export Data ──
+        async function exportData() {
+            const dataType = document.getElementById('exportDataType').value;
+            const format = document.getElementById('exportFormat').value;
+            showLoading(`Exporting ${dataType}...`);
+            
+            try {
+                let data = [];
+                let filename = `gss-${dataType}`;
+                switch (dataType) {
+                    case 'clients': data = clients; break;
+                    case 'quotes': data = quotes; break;
+                    case 'invoices': data = invoices; break;
+                    case 'products': data = products; break;
+                    case 'expenses': data = expenses; break;
+                    case 'all': data = { clients, quotes, invoices, products, expenses, exported: new Date().toISOString() }; filename = 'gss-all-data'; break;
+                }
+                
+                if (format === 'pdf') { generatePDF(data, dataType, filename); hideLoading(); return; }
+                
+                let content = '', mime = '';
+                if (format === 'csv') {
+                    if (dataType === 'all') {
+                        content = `CLIENTS\n${convertToCSV(data.clients)}\n\nQUOTES\n${convertToCSV(data.quotes)}\n\nINVOICES\n${convertToCSV(data.invoices)}\n\nPRODUCTS\n${convertToCSV(data.products)}\n\nEXPENSES\n${convertToCSV(data.expenses)}`;
+                    } else { content = convertToCSV(data); }
+                    mime = 'text/csv'; filename += '.csv';
+                } else if (format === 'json') {
+                    content = JSON.stringify(data, null, 2);
+                    mime = 'application/json'; filename += '.json';
+                }
+                
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = filename;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                hideLoading();
+                showToast(`Exported ${dataType} successfully`, 'success');
+            } catch (e) { console.error('Export error:', e); hideLoading(); showToast('Error exporting data', 'error'); }
+        }
+        
+        function convertToCSV(data) {
+            if (!data || data.length === 0) return '';
+            const headers = Object.keys(data[0]);
+            const rows = [headers.join(',')];
+            for (const row of data) {
+                rows.push(headers.map(h => { const v = row[h]; return (typeof v === 'string' && v.includes(',')) ? `"${v}"` : v; }).join(','));
+            }
+            return rows.join('\n');
+        }
+        
+        function generatePDF(data, dataType, filename) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(20); doc.setTextColor(0, 31, 63);
+            doc.text('GSS Business Hub', 105, 20, { align: 'center' });
+            doc.setFontSize(12); doc.setTextColor(100, 100, 100);
+            doc.text(`${dataType.charAt(0).toUpperCase() + dataType.slice(1)} Report`, 105, 30, { align: 'center' });
+            doc.text(`Generated: ${new Date().toLocaleDateString()}`, 15, 40);
+            
+            if (dataType === 'all') {
+                doc.text(`Clients: ${data.clients?.length || 0} | Quotes: ${data.quotes?.length || 0} | Invoices: ${data.invoices?.length || 0} | Products: ${data.products?.length || 0} | Expenses: ${data.expenses?.length || 0}`, 15, 50);
+                let y = 60;
+                if (data.clients?.length) { doc.addPage(); y = generatePDFTable(doc, 'Clients', data.clients, 20); }
+                if (data.quotes?.length) { doc.addPage(); y = generatePDFTable(doc, 'Quotes', data.quotes, 20); }
+                if (data.invoices?.length) { doc.addPage(); generatePDFTable(doc, 'Invoices', data.invoices, 20); }
+                if (data.products?.length) { doc.addPage(); generatePDFTable(doc, 'Products', data.products, 20); }
+                if (data.expenses?.length) { doc.addPage(); generatePDFTable(doc, 'Expenses', data.expenses, 20); }
+            } else {
+                generatePDFTable(doc, dataType, data, 50);
+            }
+            doc.save(`${filename}.pdf`);
+            showToast('PDF exported successfully', 'success');
+        }
+        
+        function generatePDFTable(doc, title, data, y) {
+            doc.setFontSize(16); doc.setTextColor(0, 31, 63); doc.text(title, 15, y); y += 10;
+            if (!data || data.length === 0) { doc.setFontSize(12); doc.setTextColor(100); doc.text('No data available', 15, y); return y + 10; }
+            const headers = Object.keys(data[0]);
+            const rows = data.map(item => headers.map(h => { const v = item[h]; return v instanceof Object ? JSON.stringify(v) : v; }));
+            doc.autoTable({ startY: y, head: [headers], body: rows, theme: 'grid', headStyles: { fillColor: [0, 123, 255], textColor: [255, 255, 255] }, alternateRowStyles: { fillColor: [240, 240, 240] } });
+            return doc.lastAutoTable.finalY + 10;
+        }
+        
+        function saveReport() {
+            const content = document.getElementById('reportOutput').innerHTML;
+            const blob = new Blob([content], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `gss-report-${new Date().toISOString().split('T')[0]}.html`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Report saved successfully', 'success');
+        }
+        
+        function printReport() {
+            const content = document.getElementById('reportOutput').innerHTML;
+            const printArea = document.getElementById('printArea');
+            printArea.innerHTML = `<div style="padding:20px;font-family:Arial,sans-serif;color:#000;">
+                <h1 style="text-align:center;color:#001F3F;margin-bottom:20px;">GSS Business Hub</h1>${content}</div>`;
+            printArea.style.display = 'block';
+            window.print();
+            setTimeout(() => { printArea.style.display = 'none'; }, 500);
+            showToast('Report sent to printer', 'success');
+        }
+        
+        // ═══════════════════════════════════════════════════════════════
+        //  Site Planner Module
+        // ═══════════════════════════════════════════════════════════════
+        const DEVICE_COLORS = {
+            camera: '#007BFF', dome: '#0056b3', motion: '#28a745', door: '#20c997',
+            alarm: '#dc3545', access: '#ffc107', fence: '#fd7e14', beam: '#6f42c1',
+            panic: '#e83e8c', guard: '#17a2b8', switch: '#6610f2', nvr: '#343a40'
+        };
+        const DEVICE_NAMES = {
+            camera: 'Camera (CCTV)', dome: 'Dome Camera', motion: 'Motion Sensor',
+            door: 'Door Contact', alarm: 'Alarm Panel', access: 'Access Control',
+            fence: 'Electric Fence', beam: 'Beam Sensor', panic: 'Panic Button',
+            guard: 'Guard Station', switch: 'Network Switch', nvr: 'NVR/DVR'
+        };
+        
+        let spPlan = null;
+        let spCurrentPlanId = null;
+        let spSelectedDevice = null;
+        let spConnectionFrom = null;
+        let spConnectionTo = null;
+        let spIsDragging = false;
+        let spIsPanning = false;
+        let spDragDevice = null;
+        let spDragOffsetX = 0;
+        let spDragOffsetY = 0;
+        let spGridVisible = true;
+        let spZoom = 1;
+        let spPanX = 0;
+        let spPanY = 0;
+        let spBgImage = null;
+        let spBgImageDataUrl = null;
+        let spCanvas = null;
+        let spCtx = null;
+        let spCanvasContainer = null;
+        let spActiveTool = null;
+        
+        function initSitePlanner() {
+            spCanvas = document.getElementById('sitePlannerCanvas');
+            spCtx = spCanvas.getContext('2d');
+            spCanvasContainer = document.getElementById('spCanvasContainer');
+            resizeCanvas();
+            drawCanvas();
+            setupSitePlannerEvents();
+            setupSitePlannerControls();
+        }
+        
+        function resizeCanvas() {
+            if (!spCanvasContainer || !spCanvas) return;
+            const rect = spCanvasContainer.getBoundingClientRect();
+            spCanvas.width = rect.width;
+            spCanvas.height = rect.height;
+            if (!spPlan) {
+                spPlan = { devices: [], connections: [], canvasWidth: rect.width, canvasHeight: rect.height, backgroundImageDataUrl: null, name: '', clientId: '', clientName: '' };
+            }
+            drawCanvas();
+        }
+        
+        function drawCanvas() {
+            if (!spCtx || !spCanvas) return;
+            const ctx = spCtx;
+            const w = spCanvas.width;
+            const h = spCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.save();
+            ctx.translate(spPanX, spPanY);
+            ctx.scale(spZoom, spZoom);
+            
+            // Background
+            ctx.fillStyle = '#001833';
+            ctx.fillRect(-spPanX / spZoom, -spPanY / spZoom, w / spZoom, h / spZoom);
+            
+            // Grid
+            if (spGridVisible) {
+                const gridSize = 40;
+                ctx.strokeStyle = '#00234d';
+                ctx.lineWidth = 1 / spZoom;
+                const startX = Math.floor((-spPanX / spZoom) / gridSize) * gridSize;
+                const startY = Math.floor((-spPanY / spZoom) / gridSize) * gridSize;
+                const endX = (-spPanX / spZoom) + (w / spZoom) + gridSize;
+                const endY = (-spPanY / spZoom) + (h / spZoom) + gridSize;
+                ctx.beginPath();
+                for (let x = startX; x <= endX; x += gridSize) {
+                    ctx.moveTo(x, startY); ctx.lineTo(x, endY);
+                }
+                for (let y = startY; y <= endY; y += gridSize) {
+                    ctx.moveTo(startX, y); ctx.lineTo(endX, y);
+                }
+                ctx.stroke();
+            }
+            
+            // Background image
+            if (spBgImage && spBgImageDataUrl) {
+                ctx.globalAlpha = 0.6;
+                ctx.drawImage(spBgImage, 0, 0, spBgImage.naturalWidth, spBgImage.naturalHeight);
+                ctx.globalAlpha = 1;
+            }
+            
+            // Connection lines
+            if (spPlan && spPlan.connections) {
+                spPlan.connections.forEach(conn => {
+                    const from = spPlan.devices.find(d => d.id === conn.from);
+                    const to = spPlan.devices.find(d => d.id === conn.to);
+                    if (from && to) {
+                        ctx.strokeStyle = '#FFD700';
+                        ctx.lineWidth = 2 / spZoom;
+                        ctx.setLineDash([8 / spZoom, 4 / spZoom]);
+                        ctx.beginPath();
+                        ctx.moveTo(from.x, from.y);
+                        ctx.lineTo(to.x, to.y);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        if (conn.label) {
+                            const mx = (from.x + to.x) / 2;
+                            const my = (from.y + to.y) / 2;
+                            ctx.fillStyle = '#FFD700';
+                            ctx.font = `${11/spZoom}px Montserrat, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.fillText(conn.label, mx, my - 6 / spZoom);
+                        }
+                    }
+                });
+            }
+            
+            // Connector preview line
+            if (spConnectionFrom && spConnectionFrom !== spSelectedDevice) {
+                const mousePos = spMousePos || { x: 0, y: 0 };
+                const canvasX = (mousePos.x - spPanX) / spZoom;
+                const canvasY = (mousePos.y - spPanY) / spZoom;
+                ctx.strokeStyle = 'rgba(255,215,0,0.5)';
+                ctx.lineWidth = 2 / spZoom;
+                ctx.setLineDash([8 / spZoom, 4 / spZoom]);
+                ctx.beginPath();
+                ctx.moveTo(spConnectionFrom.x, spConnectionFrom.y);
+                ctx.lineTo(canvasX, canvasY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // Devices
+            if (spPlan && spPlan.devices) {
+                spPlan.devices.forEach(device => {
+                    drawDevice(ctx, device, device.id === (spSelectedDevice ? spSelectedDevice.id : null) || device.id === (spConnectionFrom ? spConnectionFrom.id : null));
+                });
+            }
+            
+            ctx.restore();
+        }
+        
+        function drawDevice(ctx, device, isSelected) {
+            const x = device.x;
+            const y = device.y;
+            const r = 16;
+            const color = device.color || DEVICE_COLORS[device.type] || '#6c757d';
+            
+            ctx.save();
+            if (device.rotation) {
+                ctx.translate(x, y);
+                ctx.rotate((device.rotation * Math.PI) / 180);
+                ctx.translate(-x, -y);
+            }
+            
+            // Selection highlight
+            if (isSelected) {
+                ctx.strokeStyle = '#007BFF';
+                ctx.lineWidth = 3 / spZoom;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Device body
+            drawDeviceIcon(ctx, device.type, x, y, r, color);
+            
+            // Label
+            if (device.label) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = `bold ${10/spZoom}px Montserrat, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(device.label, x, y + r + 8 / spZoom);
+            }
+            
+            ctx.restore();
+        }
+        
+        function drawDeviceIcon(ctx, type, x, y, r, color) {
+            const pr = r * 0.7;
+            ctx.fillStyle = color;
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 1.5 / spZoom;
+            
+            switch (type) {
+                case 'camera':
+                    // Camera body + lens
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#111';
+                    ctx.beginPath(); ctx.arc(x, y, r * 0.4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(x, y, r * 0.15, 0, Math.PI * 2); ctx.fill();
+                    // Direction indicator
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1.5 / spZoom;
+                    ctx.beginPath(); ctx.moveTo(x + r, y - r * 0.5); ctx.lineTo(x + r + 6, y - r * 0.5); ctx.stroke();
+                    break;
+                case 'dome':
+                    // Dome shape
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                    ctx.beginPath(); ctx.rect(x - r, y, r * 2, r * 0.3); ctx.fill();
+                    ctx.fillStyle = '#111';
+                    ctx.beginPath(); ctx.arc(x, y + r * 0.15, r * 0.25, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case 'motion':
+                    // Eye/sensor shape
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.ellipse(x, y, r * 0.45, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+                    // Waves
+                    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                    ctx.lineWidth = 1 / spZoom;
+                    for (let i = 0; i < 3; i++) {
+                        ctx.beginPath();
+                        ctx.arc(x + r + 4 + i * 5, y, 5, -Math.PI/3, Math.PI/3);
+                        ctx.stroke();
+                    }
+                    break;
+                case 'door':
+                    // Door contact - rectangle
+                    ctx.fillStyle = color;
+                    const dw = r * 0.5, dh = r * 1.2;
+                    ctx.beginPath(); ctx.roundRect(x - dw, y - dh, dw * 2, dh * 2, 3 / spZoom); ctx.fill(); ctx.stroke();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1 / spZoom;
+                    ctx.beginPath(); ctx.moveTo(x - dw + 2, y - dh + 2); ctx.lineTo(x + dw - 2, y + dh - 2); ctx.stroke();
+                    break;
+                case 'alarm':
+                    // Bell shape
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 0.75, Math.PI * 0.2, Math.PI * 0.8); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 0.75, Math.PI * 1.2, Math.PI * 1.8); ctx.fill();
+                    ctx.beginPath(); ctx.rect(x - r * 0.8, y, r * 1.6, r * 0.3); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(x, y + r * 0.35, r * 0.2, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case 'access':
+                    // Key/card reader
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.roundRect(x - r * 0.6, y - r * 0.9, r * 1.2, r * 1.8, 3 / spZoom); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.roundRect(x - r * 0.35, y - r * 0.55, r * 0.7, r * 0.35, 2 / spZoom); ctx.fill();
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x - r * 0.2, y - r * 0.45, r * 0.4, r * 0.15);
+                    break;
+                case 'fence':
+                    // Lightning bolt
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.moveTo(x - r * 0.3, y - r); ctx.lineTo(x + r * 0.1, y - r * 0.2);
+                    ctx.lineTo(x - r * 0.1, y - r * 0.1); ctx.lineTo(x + r * 0.3, y + r);
+                    ctx.lineTo(x - r * 0.3, y + r * 0.2); ctx.lineTo(x + r * 0.1, y + r * 0.2);
+                    ctx.lineTo(x - r * 0.1, y - r * 0.2); ctx.closePath(); ctx.fill();
+                    break;
+                case 'beam':
+                    // Beam - diamond with lines
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.6, y);
+                    ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.6, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                    ctx.lineWidth = 0.8 / spZoom;
+                    ctx.beginPath(); ctx.moveTo(x - r * 0.6, y); ctx.lineTo(x - r * 0.6 - 6, y); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x + r * 0.6, y); ctx.lineTo(x + r * 0.6 + 6, y); ctx.stroke();
+                    break;
+                case 'panic':
+                    // Panic button - circle with hand
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = `bold ${r*1.4/spZoom}px Montserrat, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('!', x, y);
+                    break;
+                case 'guard':
+                    // Guard station - person
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y - r * 0.3, r * 0.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r); ctx.lineTo(x, y); ctx.lineTo(x + r * 0.6, y + r); ctx.closePath(); ctx.fill();
+                    break;
+                case 'switch':
+                    // Network switch - rack
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.roundRect(x - r * 0.8, y - r * 0.3, r * 1.6, r * 0.6, 2 / spZoom); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                    for (let i = 0; i < 4; i++) {
+                        ctx.fillRect(x - r * 0.5 + i * (r * 0.3), y - r * 0.15, r * 0.15, r * 0.3);
+                    }
+                    break;
+                case 'nvr':
+                    // NVR - box
+                    ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.roundRect(x - r, y - r * 0.7, r * 2, r * 1.4, 3 / spZoom); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                    ctx.beginPath(); ctx.roundRect(x - r * 0.7, y - r * 0.4, r * 1.4, r * 0.4, 2 / spZoom); ctx.fill();
+                    ctx.fillStyle = '#0f0';
+                    ctx.beginPath(); ctx.arc(x + r * 0.4, y - r * 0.2, r * 0.15, 0, Math.PI * 2); ctx.fill();
+                    break;
+                default:
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        }
+        
+        let spMousePos = null;
+        
+        function setupSitePlannerEvents() {
+            if (!spCanvas) return;
+            
+            // Tool palette click handlers
+            document.querySelectorAll('.sp-tool-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    spActiveTool = item.getAttribute('data-device-type');
+                    document.querySelectorAll('.sp-tool-item').forEach(i => i.classList.remove('ring-2', 'ring-brand-electric-blue'));
+                    item.classList.add('ring-2', 'ring-brand-electric-blue');
+                });
+                
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('deviceType', item.getAttribute('data-device-type'));
+                    e.dataTransfer.effectAllowed = 'copy';
+                });
+            });
+            
+            // Canvas drop handler
+            spCanvas.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+            });
+            
+            spCanvas.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const deviceType = e.dataTransfer.getData('deviceType');
+                if (deviceType) {
+                    const rect = spCanvas.getBoundingClientRect();
+                    const canvasX = (e.clientX - rect.left - spPanX) / spZoom;
+                    const canvasY = (e.clientY - rect.top - spPanY) / spZoom;
+                    addDevice(deviceType, canvasX, canvasY);
+                }
+            });
+            
+            // Canvas click
+            spCanvas.addEventListener('click', (e) => {
+                const rect = spCanvas.getBoundingClientRect();
+                const canvasX = (e.clientX - rect.left - spPanX) / spZoom;
+                const canvasY = (e.clientY - rect.top - spPanY) / spZoom;
+                
+                if (spActiveTool && !e.shiftKey) {
+                    addDevice(spActiveTool, canvasX, canvasY);
+                    return;
+                }
+                
+                if (e.shiftKey) {
+                    const hitDevice = hitTestDevice(canvasX, canvasY);
+                    if (hitDevice) {
+                        if (!spConnectionFrom) {
+                            spConnectionFrom = hitDevice;
+                            spSelectedDevice = null;
+                            showToast(`Select destination for connection`,'info',2000);
+                        } else if (hitDevice.id !== spConnectionFrom.id) {
+                            addConnection(spConnectionFrom.id, hitDevice.id, '');
+                            spConnectionFrom = null;
+                            spSelectedDevice = null;
+                        }
+                        drawCanvas();
+                        return;
+                    }
+                }
+                
+                // Hit test devices
+                const hitDevice = hitTestDevice(canvasX, canvasY);
+                if (hitDevice) {
+                    selectDevice(hitDevice);
+                    spConnectionFrom = null;
+                } else {
+                    // Check connection lines
+                    const hitConn = hitTestConnection(canvasX, canvasY);
+                    if (hitConn) {
+                        selectConnection(hitConn);
+                    } else {
+                        spSelectedDevice = null;
+                        spConnectionFrom = null;
+                        updatePropertiesPanel(null);
+                    }
+                }
+                drawCanvas();
+            });
+            
+            // Canvas right click
+            spCanvas.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                const rect = spCanvas.getBoundingClientRect();
+                const canvasX = (e.clientX - rect.left - spPanX) / spZoom;
+                const canvasY = (e.clientY - rect.top - spPanY) / spZoom;
+                
+                const hitDevice = hitTestDevice(canvasX, canvasY);
+                if (hitDevice) {
+                    deleteDevice(hitDevice.id);
+                } else {
+                    const hitConn = hitTestConnection(canvasX, canvasY);
+                    if (hitConn) {
+                        deleteConnection(hitConn);
+                    }
+                }
+                spConnectionFrom = null;
+                drawCanvas();
+            });
+            
+            // Mouse down for drag
+            spCanvas.addEventListener('mousedown', (e) => {
+                const rect = spCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+                const canvasX = (mx - spPanX) / spZoom;
+                const canvasY = (my - spPanY) / spZoom;
+                
+                if (e.button === 1 || (e.button === 0 && e.ctrlKey)) {
+                    spIsPanning = true;
+                    spDragOffsetX = mx - spPanX;
+                    spDragOffsetY = my - spPanY;
+                    spCanvas.style.cursor = 'grabbing';
+                    e.preventDefault();
+                    return;
+                }
+                
+                if (e.button === 0) {
+                    const hitDevice = hitTestDevice(canvasX, canvasY);
+                    if (hitDevice) {
+                        spIsDragging = true;
+                        spDragDevice = hitDevice;
+                        spDragOffsetX = hitDevice.x - canvasX;
+                        spDragOffsetY = hitDevice.y - canvasY;
+                        selectDevice(hitDevice);
+                        spCanvas.style.cursor = 'grabbing';
+                    }
+                }
+            });
+            
+            // Mouse move
+            spCanvas.addEventListener('mousemove', (e) => {
+                const rect = spCanvas.getBoundingClientRect();
+                spMousePos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+                const canvasX = (spMousePos.x - spPanX) / spZoom;
+                const canvasY = (spMousePos.y - spPanY) / spZoom;
+                
+                if (spIsPanning) {
+                    spPanX = spMousePos.x - spDragOffsetX;
+                    spPanY = spMousePos.y - spDragOffsetY;
+                    drawCanvas();
+                    return;
+                }
+                
+                if (spIsDragging && spDragDevice) {
+                    spDragDevice.x = canvasX + spDragOffsetX;
+                    spDragDevice.y = canvasY + spDragOffsetY;
+                    drawCanvas();
+                    return;
+                }
+                
+                // Cursor hints
+                const hitDevice = hitTestDevice(canvasX, canvasY);
+                if (hitDevice) {
+                    spCanvas.style.cursor = 'pointer';
+                } else if (spActiveTool) {
+                    spCanvas.style.cursor = 'crosshair';
+                } else {
+                    spCanvas.style.cursor = 'default';
+                }
+                
+                // Connection preview
+                if (spConnectionFrom) {
+                    drawCanvas();
+                }
+            });
+            
+            // Mouse up
+            window.addEventListener('mouseup', () => {
+                if (spIsDragging && spDragDevice) {
+                    updatePropertiesPanel(spDragDevice);
+                }
+                spIsDragging = false;
+                spIsPanning = false;
+                spDragDevice = null;
+                if (spCanvas) spCanvas.style.cursor = spActiveTool ? 'crosshair' : 'default';
+            });
+            
+            // Mouse wheel zoom
+            spCanvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = spCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+                const worldX = (mx - spPanX) / spZoom;
+                const worldY = (my - spPanY) / spZoom;
+                const oldZoom = spZoom;
+                const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+                spZoom = Math.max(0.1, Math.min(5, spZoom * zoomFactor));
+                spPanX = mx - worldX * spZoom;
+                spPanY = my - worldY * spZoom;
+                updateZoomDisplay();
+                drawCanvas();
+            });
+            
+            // Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && document.getElementById('site-planner') && !document.getElementById('site-planner').classList.contains('hidden')) {
+                    spActiveTool = null;
+                    spConnectionFrom = null;
+                    spSelectedDevice = null;
+                    updatePropertiesPanel(null);
+                    document.querySelectorAll('.sp-tool-item').forEach(i => i.classList.remove('ring-2', 'ring-brand-electric-blue'));
+                    drawCanvas();
+                }
+            });
+            
+            // Delete key
+            document.addEventListener('keydown', (e) => {
+                if ((e.key === 'Delete' || e.key === 'Backspace') && document.getElementById('site-planner') && !document.getElementById('site-planner').classList.contains('hidden')) {
+                    if (spSelectedDevice && document.activeElement === document.body) {
+                        deleteDevice(spSelectedDevice.id);
+                    }
+                }
+            });
+            
+            // Resize observer
+            if (spCanvasContainer) {
+                new ResizeObserver(() => {
+                    resizeCanvas();
+                }).observe(spCanvasContainer);
+            }
+        }
+        
+        function setupSitePlannerControls() {
+            document.getElementById('spNewPlan').addEventListener('click', newPlan);
+            document.getElementById('spLoadPlan').addEventListener('click', openPlanListModal);
+            document.getElementById('spSavePlan').addEventListener('click', savePlan);
+            document.getElementById('spDeletePlan').addEventListener('click', deletePlan);
+            document.getElementById('spZoomIn').addEventListener('click', () => { spZoom = Math.min(5, spZoom * 1.2); spPanX = spCanvas.width/2 - (spCanvas.width/2 - spPanX) * 1.2; spPanY = spCanvas.height/2 - (spCanvas.height/2 - spPanY) * 1.2; updateZoomDisplay(); drawCanvas(); });
+            document.getElementById('spZoomOut').addEventListener('click', () => { spZoom = Math.max(0.1, spZoom / 1.2); spPanX = spCanvas.width/2 - (spCanvas.width/2 - spPanX) / 1.2; spPanY = spCanvas.height/2 - (spCanvas.height/2 - spPanY) / 1.2; updateZoomDisplay(); drawCanvas(); });
+            document.getElementById('spZoomFit').addEventListener('click', fitToView);
+            document.getElementById('spToggleGrid').addEventListener('click', () => { spGridVisible = !spGridVisible; drawCanvas(); });
+            document.getElementById('spUploadBg').addEventListener('click', () => document.getElementById('spBgFileInput').click());
+            document.getElementById('spBgFileInput').addEventListener('change', handleBgUpload);
+            document.getElementById('spExportPng').addEventListener('click', exportPng);
+            document.getElementById('spExportPdf').addEventListener('click', exportPdf);
+            document.getElementById('spClosePlanList').addEventListener('click', closePlanListModal);
+        }
+        
+        function hitTestDevice(canvasX, canvasY) {
+            if (!spPlan || !spPlan.devices) return null;
+            const hitRadius = 24;
+            for (let i = spPlan.devices.length - 1; i >= 0; i--) {
+                const d = spPlan.devices[i];
+                const dx = canvasX - d.x;
+                const dy = canvasY - d.y;
+                if (Math.sqrt(dx * dx + dy * dy) < hitRadius) return d;
+            }
+            return null;
+        }
+        
+        function hitTestConnection(canvasX, canvasY) {
+            if (!spPlan || !spPlan.connections) return null;
+            const threshold = 8;
+            for (const conn of spPlan.connections) {
+                const from = spPlan.devices.find(d => d.id === conn.from);
+                const to = spPlan.devices.find(d => d.id === conn.to);
+                if (!from || !to) continue;
+                const dist = pointToSegmentDist(canvasX, canvasY, from.x, from.y, to.x, to.y);
+                if (dist < threshold) return conn;
+            }
+            return null;
+        }
+        
+        function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+            const dx = x2 - x1, dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq === 0) return Math.sqrt((px - x1) ** 2 + (py - y1) ** 2);
+            let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = x1 + t * dx, cy = y1 + t * dy;
+            return Math.sqrt((px - cx) ** 2 + (py - cy) ** 2);
+        }
+        
+        function addDevice(type, canvasX, canvasY) {
+            if (!spPlan) spPlan = { devices: [], connections: [], canvasWidth: spCanvas?.width || 800, canvasHeight: spCanvas?.height || 600, backgroundImageDataUrl: null, name: '', clientId: '', clientName: '' };
+            const device = {
+                id: 'dev_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+                type: type,
+                x: canvasX,
+                y: canvasY,
+                label: DEVICE_NAMES[type] || type,
+                rotation: 0,
+                notes: '',
+                color: DEVICE_COLORS[type] || '#6c757d'
+            };
+            spPlan.devices.push(device);
+            selectDevice(device);
+            drawCanvas();
+        }
+        
+        function selectDevice(device) {
+            spSelectedDevice = device;
+            updatePropertiesPanel(device);
+        }
+        
+        function selectConnection(conn) {
+            spSelectedDevice = null;
+            updatePropertiesPanel(null, conn);
+        }
+        
+        function deleteDevice(deviceId) {
+            if (!spPlan) return;
+            if (!confirm('Delete this device?')) return;
+            spPlan.devices = spPlan.devices.filter(d => d.id !== deviceId);
+            spPlan.connections = spPlan.connections.filter(c => c.from !== deviceId && c.to !== deviceId);
+            if (spSelectedDevice && spSelectedDevice.id === deviceId) {
+                spSelectedDevice = null;
+                updatePropertiesPanel(null);
+            }
+            drawCanvas();
+        }
+        
+        function addConnection(fromId, toId, label) {
+            if (!spPlan) return;
+            const exists = spPlan.connections.some(c => 
+                (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId)
+            );
+            if (exists) {
+                showToast('Connection already exists', 'warning');
+                return;
+            }
+            const from = spPlan.devices.find(d => d.id === fromId);
+            const to = spPlan.devices.find(d => d.id === toId);
+            const connLabel = label || `${from?.label || 'Device'} → ${to?.label || 'Device'}`;
+            spPlan.connections.push({ from: fromId, to: toId, label: connLabel });
+        }
+        
+        function deleteConnection(conn) {
+            if (!spPlan) return;
+            if (!confirm(`Delete connection between devices?`)) return;
+            spPlan.connections = spPlan.connections.filter(c => c !== conn);
+            spSelectedDevice = null;
+            updatePropertiesPanel(null);
+            drawCanvas();
+        }
+        
+        function updatePropertiesPanel(device, conn) {
+            const panel = document.getElementById('spPropertiesContent');
+            if (!panel) return;
+            
+            if (device) {
+                panel.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-10 h-10 rounded flex items-center justify-center" style="background:${device.color}">
+                                <span class="text-white text-xs font-bold">${device.type.substring(0,2).toUpperCase()}</span>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold">${DEVICE_NAMES[device.type] || device.type}</p>
+                                <p class="text-xs text-brand-slate-grey">ID: ${device.id}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-brand-slate-grey mb-1">Label</label>
+                            <input type="text" id="spPropLabel" value="${device.label || ''}" 
+                                class="w-full bg-brand-navy border border-brand-steel-blue rounded py-1.5 px-3 text-sm text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-brand-slate-grey mb-1">Position X</label>
+                                <input type="number" id="spPropX" value="${Math.round(device.x)}" step="1"
+                                    class="w-full bg-brand-navy border border-brand-steel-blue rounded py-1.5 px-3 text-sm text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-brand-slate-grey mb-1">Position Y</label>
+                                <input type="number" id="spPropY" value="${Math.round(device.y)}" step="1"
+                                    class="w-full bg-brand-navy border border-brand-steel-blue rounded py-1.5 px-3 text-sm text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-brand-slate-grey mb-1">Rotation: <span id="spPropRotVal">${device.rotation || 0}°</span></label>
+                            <input type="range" id="spPropRotation" min="0" max="360" value="${device.rotation || 0}" step="15"
+                                class="w-full accent-brand-electric-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-brand-slate-grey mb-1">Notes</label>
+                            <textarea id="spPropNotes" rows="3"
+                                class="w-full bg-brand-navy border border-brand-steel-blue rounded py-1.5 px-3 text-sm text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue resize-none">${device.notes || ''}</textarea>
+                        </div>
+                        <button id="spPropDelete" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg text-sm flex items-center justify-center">
+                            <i data-lucide="trash-2" class="w-4 h-4 mr-1"></i> Delete Device
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                
+                // Bind prop change events
+                const labelInput = document.getElementById('spPropLabel');
+                const xInput = document.getElementById('spPropX');
+                const yInput = document.getElementById('spPropY');
+                const rotInput = document.getElementById('spPropRotation');
+                const notesInput = document.getElementById('spPropNotes');
+                const delBtn = document.getElementById('spPropDelete');
+                
+                if (labelInput) labelInput.addEventListener('input', () => { device.label = labelInput.value; drawCanvas(); });
+                if (xInput) xInput.addEventListener('input', () => { device.x = parseFloat(xInput.value) || 0; drawCanvas(); });
+                if (yInput) yInput.addEventListener('input', () => { device.y = parseFloat(yInput.value) || 0; drawCanvas(); });
+                if (rotInput) rotInput.addEventListener('input', () => {
+                    device.rotation = parseInt(rotInput.value) || 0;
+                    document.getElementById('spPropRotVal').textContent = device.rotation + '°';
+                    drawCanvas();
+                });
+                if (notesInput) notesInput.addEventListener('input', () => { device.notes = notesInput.value; });
+                if (delBtn) delBtn.addEventListener('click', () => deleteDevice(device.id));
+                
+            } else if (conn) {
+                const fromDev = spPlan.devices.find(d => d.id === conn.from);
+                const toDev = spPlan.devices.find(d => d.id === conn.to);
+                panel.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="cable" class="w-8 h-8 text-yellow-400"></i>
+                            <p class="text-sm font-semibold">Connection</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-brand-slate-grey">From: ${fromDev?.label || conn.from}</p>
+                            <p class="text-xs text-brand-slate-grey">To: ${toDev?.label || conn.to}</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-brand-slate-grey mb-1">Label</label>
+                            <input type="text" id="spConnLabel" value="${conn.label || ''}"
+                                class="w-full bg-brand-navy border border-brand-steel-blue rounded py-1.5 px-3 text-sm text-brand-white focus:outline-none focus:ring-2 focus:ring-brand-electric-blue">
+                        </div>
+                        <button id="spConnDelete" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg text-sm flex items-center justify-center">
+                            <i data-lucide="trash-2" class="w-4 h-4 mr-1"></i> Delete Connection
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                if (document.getElementById('spConnLabel')) document.getElementById('spConnLabel').addEventListener('input', (e) => { conn.label = e.target.value; drawCanvas(); });
+                if (document.getElementById('spConnDelete')) document.getElementById('spConnDelete').addEventListener('click', () => deleteConnection(conn));
+            } else {
+                panel.innerHTML = '<p class="text-sm text-brand-slate-grey text-center py-8">Select a device to view properties</p>';
+            }
+        }
+        
+        function handleBgUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    spBgImage = img;
+                    spBgImageDataUrl = ev.target.result;
+                    if (spPlan) spPlan.backgroundImageDataUrl = spBgImageDataUrl;
+                    document.getElementById('spCanvasEmpty').style.display = 'none';
+                    drawCanvas();
+                    showToast('Floor plan loaded', 'success');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+        
+        function newPlan() {
+            if (spPlan && spPlan.devices && spPlan.devices.length > 0) {
+                if (!confirm('Start a new plan? Unsaved changes will be lost.')) return;
+            }
+            spPlan = {
+                name: '',
+                clientId: '',
+                clientName: '',
+                canvasWidth: spCanvas?.width || 1200,
+                canvasHeight: spCanvas?.height || 800,
+                backgroundImageDataUrl: null,
+                devices: [],
+                connections: []
+            };
+            spCurrentPlanId = null;
+            spSelectedDevice = null;
+            spConnectionFrom = null;
+            spBgImage = null;
+            spBgImageDataUrl = null;
+            document.getElementById('spPlanName').value = '';
+            document.getElementById('spClientSelect').value = '';
+            document.getElementById('spCanvasEmpty').style.display = 'flex';
+            updatePropertiesPanel(null);
+            fitToView();
+            drawCanvas();
+            showToast('New plan created', 'info');
+        }
+        
+        async function savePlan() {
+            if (!currentUser) { showToast('Not connected to server', 'error'); return; }
+            const name = document.getElementById('spPlanName').value.trim() || 'Untitled Plan';
+            const clientId = document.getElementById('spClientSelect').value;
+            const clientSelect = document.getElementById('spClientSelect');
+            const clientName = clientSelect.selectedOptions[0]?.text || '';
+            
+            if (!spPlan) return;
+            spPlan.name = name;
+            spPlan.clientId = clientId;
+            spPlan.clientName = clientName;
+            spPlan.canvasWidth = spCanvas.width;
+            spPlan.canvasHeight = spCanvas.height;
+            spPlan.backgroundImageDataUrl = spBgImageDataUrl;
+            
+            showLoading('Saving plan...');
+            try {
+                const planData = {
+                    ...spPlan,
+                    updatedAt: serverTimestamp()
+                };
+                
+                if (spCurrentPlanId) {
+                    // Update existing
+                    await firestoreWithRetry(() => updateDoc(doc(db, getUserPath(currentUser.uid, 'site-plans'), spCurrentPlanId), planData));
+                } else {
+                    // Create new
+                    planData.createdAt = serverTimestamp();
+                    const docRef = await firestoreWithRetry(() => addDoc(collection(db, getUserPath(currentUser.uid, 'site-plans')), planData));
+                    spCurrentPlanId = docRef.id;
+                }
+                hideLoading();
+                showToast('Plan saved successfully', 'success');
+            } catch (e) {
+                console.error('Save plan error:', e);
+                hideLoading();
+                showToast('Failed to save plan: ' + e.message, 'error');
+            }
+        }
+        
+        async function deletePlan() {
+            if (!currentUser || !spCurrentPlanId) {
+                showToast('No plan to delete', 'warning');
+                return;
+            }
+            if (!confirm('Delete this plan? This cannot be undone.')) return;
+            showLoading('Deleting...');
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'site-plans'), spCurrentPlanId)));
+                hideLoading();
+                showToast('Plan deleted', 'success');
+                newPlan();
+            } catch (e) {
+                console.error('Delete plan error:', e);
+                hideLoading();
+                showToast('Failed to delete plan', 'error');
+            }
+        }
+        
+        function loadSitePlannerData() {
+            if (!currentUser) return;
+            // Populate client dropdown
+            const clientSelect = document.getElementById('spClientSelect');
+            if (clientSelect) {
+                clientSelect.innerHTML = '<option value="">No Client</option>';
+                if (clients && clients.length) {
+                    clients.forEach(c => {
+                        clientSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                    });
+                }
+            }
+        }
+        
+        async function openPlanListModal() {
+            if (!currentUser) { showToast('Not connected to server', 'error'); return; }
+            const modal = document.getElementById('spPlanListModal');
+            const content = document.getElementById('spPlanListContent');
+            modal.classList.remove('hidden');
+            content.innerHTML = '<p class="text-sm text-brand-slate-grey text-center py-8">Loading plans...</p>';
+            lucide.createIcons();
+            
+            try {
+                const plansRef = collection(db, getUserPath(currentUser.uid, 'site-plans'));
+                const q = query(plansRef, orderBy('updatedAt', 'desc'));
+                const snapshot = await getDocs(q);
+                
+                if (snapshot.empty) {
+                    content.innerHTML = '<p class="text-sm text-brand-slate-grey text-center py-8">No saved plans</p>';
+                } else {
+                    let html = '';
+                    snapshot.forEach(docSnap => {
+                        const plan = docSnap.data();
+                        const date = plan.updatedAt ? safeDate(plan.updatedAt).toLocaleString() : 'Unknown';
+                        const deviceCount = plan.devices ? plan.devices.length : 0;
+                        html += `
+                            <div class="flex items-center justify-between bg-brand-navy rounded-lg p-3 hover:bg-brand-navy-dark transition-colors">
+                                <div class="flex-grow cursor-pointer" onclick="window.__loadPlan('${docSnap.id}')">
+                                    <p class="text-sm font-medium">${plan.name || 'Untitled'}</p>
+                                    <p class="text-xs text-brand-slate-grey">${plan.clientName || 'No client'} · ${deviceCount} devices · ${date}</p>
+                                </div>
+                                <button class="text-red-400 hover:text-red-300 p-1" onclick="window.__deletePlanFromList('${docSnap.id}')" title="Delete">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `;
+                    });
+                    content.innerHTML = html;
+                    lucide.createIcons();
+                }
+            } catch (e) {
+                console.error('Load plans error:', e);
+                content.innerHTML = '<p class="text-sm text-red-400 text-center py-8">Failed to load plans</p>';
+            }
+        }
+        
+        function closePlanListModal() {
+            document.getElementById('spPlanListModal').classList.add('hidden');
+        }
+        
+        async function loadPlanById(planId) {
+            if (!currentUser) return;
+            showLoading('Loading plan...');
+            try {
+                const planRef = doc(db, getUserPath(currentUser.uid, 'site-plans'), planId);
+                const planSnap = await firestoreWithRetry(() => getDoc(planRef));
+                
+                hideLoading();
+                if (planSnap.exists()) {
+                    const planData = planSnap.data();
+                    spPlan = {
+                        name: planData.name || '',
+                        clientId: planData.clientId || '',
+                        clientName: planData.clientName || '',
+                        canvasWidth: planData.canvasWidth || spCanvas.width,
+                        canvasHeight: planData.canvasHeight || spCanvas.height,
+                        backgroundImageDataUrl: planData.backgroundImageDataUrl || null,
+                        devices: planData.devices || [],
+                        connections: planData.connections || []
+                    };
+                    spCurrentPlanId = planId;
+                    spSelectedDevice = null;
+                    spConnectionFrom = null;
+                    updatePropertiesPanel(null);
+                    document.getElementById('spPlanName').value = spPlan.name;
+                    document.getElementById('spClientSelect').value = spPlan.clientId;
+                    
+                    // Load background image
+                    if (spPlan.backgroundImageDataUrl) {
+                        const img = new Image();
+                        img.onload = () => {
+                            spBgImage = img;
+                            spBgImageDataUrl = spPlan.backgroundImageDataUrl;
+                            document.getElementById('spCanvasEmpty').style.display = 'none';
+                            drawCanvas();
+                        };
+                        img.src = spPlan.backgroundImageDataUrl;
+                    } else {
+                        spBgImage = null;
+                        spBgImageDataUrl = null;
+                        document.getElementById('spCanvasEmpty').style.display = 'flex';
+                    }
+                    
+                    closePlanListModal();
+                    fitToView();
+                    drawCanvas();
+                    showToast(`Loaded: ${spPlan.name || 'Untitled'}`, 'success');
+                } else {
+                    showToast('Plan not found', 'error');
+                }
+            } catch (e) {
+                console.error('Load plan error:', e);
+                hideLoading();
+                showToast('Failed to load plan: ' + e.message, 'error');
+            }
+        }
+        
+        async function deletePlanFromList(planId) {
+            if (!currentUser) return;
+            if (!confirm('Delete this plan permanently?')) return;
+            try {
+                await firestoreWithRetry(() => deleteDoc(doc(db, getUserPath(currentUser.uid, 'site-plans'), planId)));
+                showToast('Plan deleted', 'success');
+                if (spCurrentPlanId === planId) {
+                    spCurrentPlanId = null;
+                }
+                openPlanListModal();
+            } catch (e) {
+                console.error('Delete plan error:', e);
+                showToast('Failed to delete plan', 'error');
+            }
+        }
+        
+        // Expose functions for onclick handlers
+        window.__loadPlan = loadPlanById;
+        window.__deletePlanFromList = deletePlanFromList;
+        
+        function updateZoomDisplay() {
+            document.getElementById('spZoomLevel').textContent = Math.round(spZoom * 100) + '%';
+        }
+        
+        function fitToView() {
+            if (!spCanvas || !spCanvasContainer) return;
+            spZoom = 1;
+            spPanX = 0;
+            spPanY = 0;
+            updateZoomDisplay();
+            drawCanvas();
+        }
+        
+        function exportPng() {
+            if (!spCanvas) return;
+            const link = document.createElement('a');
+            link.download = (spPlan?.name || 'site-plan') + '.png';
+            link.href = spCanvas.toDataURL('image/png');
+            link.click();
+            showToast('Exported as PNG', 'success');
+        }
+        
+        function exportPdf() {
+            if (!spPlan || !spCanvas) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('landscape', 'mm', 'a4');
+            
+            // Add canvas image
+            const imgData = spCanvas.toDataURL('image/png');
+            doc.setFontSize(16);
+            doc.text(spPlan.name || 'Site Plan', 14, 15);
+            doc.setFontSize(10);
+            doc.text(`Client: ${spPlan.clientName || 'N/A'} | Date: ${new Date().toLocaleDateString()}`, 14, 22);
+            
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const imgWidth = pageWidth - 28;
+            const imgHeight = (spCanvas.height / spCanvas.width) * imgWidth;
+            doc.addImage(imgData, 'PNG', 14, 28, imgWidth, Math.min(imgHeight, pageHeight - 60));
+            
+            // Device list
+            if (spPlan.devices && spPlan.devices.length > 0) {
+                doc.addPage();
+                doc.setFontSize(14);
+                doc.text('Device List', 14, 15);
+                const headers = [['Type', 'Label', 'Position', 'Notes']];
+                const data = spPlan.devices.map(d => [
+                    DEVICE_NAMES[d.type] || d.type,
+                    d.label || '',
+                    `(${Math.round(d.x)}, ${Math.round(d.y)})`,
+                    d.notes || ''
+                ]);
+                doc.autoTable({
+                    head: headers,
+                    body: data,
+                    startY: 22,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [0, 31, 63] }
+                });
+            }
+            
+            doc.save((spPlan.name || 'site-plan') + '.pdf');
+            showToast('Exported as PDF', 'success');
+        }
+        
+        // ── Initialize Application ──
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupOfflineDetection();
+            setupTabNavigation();
+            setupAuthentication();
+            setupEventListeners();
+            initSitePlanner();
+            
+            const now = new Date();
+            const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            document.getElementById('reportStartDate').value = firstDay.toISOString().split('T')[0];
+            document.getElementById('reportEndDate').value = lastDay.toISOString().split('T')[0];
+            
+            // Set today's date for quote form
+            document.getElementById('quoteDate').value = now.toISOString().split('T')[0];
+            document.getElementById('invoiceDate').value = now.toISOString().split('T')[0];
+            const dueDate = new Date(now);
+            dueDate.setDate(dueDate.getDate() + 30);
+            document.getElementById('invoiceDueDate').value = dueDate.toISOString().split('T')[0];
+        });
+    </script>
+</body>
+</html>

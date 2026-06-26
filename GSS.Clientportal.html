@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GSS Business Hub — Client Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="GSS.Clientportal.css">
+</head>
+<body>
+
+  <!-- ── Offline Banner ─────────────────────────────────────────────── -->
+  <div id="offline-banner" class="offline-banner">
+    <i class="fas fa-wifi"></i> You are offline. Some features may be unavailable.
+  </div>
+
+  <!-- ── Loading Overlay ────────────────────────────────────────────── -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <span class="loading-text">Loading...</span>
+  </div>
+
+  <!-- ── Header ─────────────────────────────────────────────────────── -->
+  <header>
+    <div class="container">
+      <div class="logo-container">
+        <div class="logo">
+          <i class="fas fa-shield-alt"></i>
+          <h1>GSS Business Hub</h1>
+        </div>
+        <div class="auth-buttons">
+          <button class="btn btn-outline" onclick="showPortal('login')">Client Login</button>
+          <button class="btn btn-primary" onclick="showPortal('register')">Client Sign Up</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Hero ───────────────────────────────────────────────────────── -->
+  <div id="hero-section" class="hero">
+    <div class="container">
+      <h2>Client Portal Access</h2>
+      <p>Your dedicated space to view quotes, invoices, and project statuses in real-time. Securely access your documents anytime, anywhere.</p>
+
+      <div class="access-methods">
+        <div class="access-card" onclick="showNotification('info','Check your email for an invitation with login instructions')">
+          <div class="access-icon"><i class="fas fa-envelope"></i></div>
+          <h3>Email Invitation</h3>
+          <p>Check your email for an invitation with direct login instructions</p>
+        </div>
+        <div class="access-card" onclick="window.open('https://wa.me/27629558559','_blank')">
+          <div class="access-icon"><i class="fas fa-mobile-alt"></i></div>
+          <h3>WhatsApp Access</h3>
+          <p>Message us on WhatsApp for instant portal access</p>
+        </div>
+        <div class="access-card" onclick="showPortal('register')">
+          <div class="access-icon"><i class="fas fa-user-plus"></i></div>
+          <h3>Self Registration</h3>
+          <p>Register using your Client ID provided by your account manager</p>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+          <h3>View Quotes &amp; Invoices</h3>
+          <p>Access all your financial documents in one place with complete history and status tracking.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-lock"></i></div>
+          <h3>Secure Access</h3>
+          <p>Enterprise-grade security ensures your data remains protected and confidential.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-comments"></i></div>
+          <h3>Direct Communication</h3>
+          <p>Message your account manager directly through the portal for quick responses.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Login Portal ───────────────────────────────────────────────── -->
+  <div class="container">
+    <div id="login-portal" class="portal-container">
+      <h2>Client Login</h2>
+
+      <div id="login-feedback" class="auth-feedback"></div>
+
+      <div class="form-group">
+        <label for="login-email">Email Address</label>
+        <input type="email" id="login-email" placeholder="your.email@example.com" autocomplete="email">
+        <span class="field-error" id="login-email-error"><i class="fas fa-exclamation-circle"></i> Please enter a valid email address</span>
+      </div>
+
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+        <button type="button" class="password-toggle" onclick="togglePassword('login-password')" tabindex="-1">
+          <i class="far fa-eye"></i>
+        </button>
+        <span class="field-error" id="login-password-error"><i class="fas fa-exclamation-circle"></i> Password is required</span>
+      </div>
+
+      <div class="portal-actions">
+        <a class="forgot-password" id="forgot-password-link">Forgot Password?</a>
+        <button id="login-button" class="btn btn-primary">Login</button>
+      </div>
+
+      <p style="text-align:center;margin-top:25px;">
+        Don't have an account? <a class="forgot-password" onclick="showPortal('register')">Register here</a>
+      </p>
+    </div>
+
+    <!-- ── Registration Portal ──────────────────────────────────────── -->
+    <div id="register-portal" class="portal-container">
+      <h2>Client Registration</h2>
+
+      <div id="register-feedback" class="auth-feedback"></div>
+
+      <div class="form-group">
+        <label for="register-name">Full Name</label>
+        <input type="text" id="register-name" placeholder="John Smith" autocomplete="name">
+        <span class="field-error" id="register-name-error"><i class="fas fa-exclamation-circle"></i> Full name is required</span>
+      </div>
+
+      <div class="form-group">
+        <label for="register-email">Email Address</label>
+        <input type="email" id="register-email" placeholder="your.email@example.com" autocomplete="email">
+        <span class="field-error" id="register-email-error"><i class="fas fa-exclamation-circle"></i> Please enter a valid email address</span>
+      </div>
+
+      <div class="form-group">
+        <label for="register-password">Password</label>
+        <input type="password" id="register-password" placeholder="Create a secure password (min. 8 characters)" autocomplete="new-password">
+        <button type="button" class="password-toggle" onclick="togglePassword('register-password')" tabindex="-1">
+          <i class="far fa-eye"></i>
+        </button>
+        <span class="field-error" id="register-password-error"><i class="fas fa-exclamation-circle"></i> Password must be at least 8 characters</span>
+      </div>
+
+      <div class="form-group">
+        <label for="register-client-id">Client ID</label>
+        <input type="text" id="register-client-id" placeholder="Provided by your account manager">
+        <span class="field-error" id="register-clientid-error"><i class="fas fa-exclamation-circle"></i> Client ID is required</span>
+      </div>
+
+      <div class="portal-actions">
+        <button id="register-button" class="btn btn-primary">Create Account</button>
+      </div>
+
+      <p style="text-align:center;margin-top:25px;">
+        Already have an account? <a class="forgot-password" onclick="showPortal('login')">Login here</a>
+      </p>
+    </div>
+
+    <!-- ── Client Dashboard ─────────────────────────────────────────── -->
+    <div id="client-dashboard" class="client-dashboard">
+      <div class="dashboard-header">
+        <div class="welcome-message">
+          <h2>Welcome, <span id="client-name">Client</span>!</h2>
+          <p>Here's your latest activity and documents</p>
+        </div>
+        <button id="logout-button" class="btn btn-outline">Logout</button>
+      </div>
+
+      <div class="dashboard-nav">
+        <div class="nav-item active" onclick="switchDashboardTab(event,'documents')">Documents</div>
+        <div class="nav-item" onclick="switchDashboardTab(event,'profile')">Profile</div>
+      </div>
+
+      <!-- Documents Tab -->
+      <div id="documents-tab" class="dashboard-section active">
+        <div class="dashboard-content">
+          <div class="dashboard-card">
+            <h3>Recent Quotes <span class="view-all" style="font-weight:400;color:var(--brand-slate-grey);font-size:13px;">5 most recent</span></h3>
+            <ul class="document-list" id="quotes-list">
+              <li class="section-loading"><div class="spinner"></div><p>Loading quotes...</p></li>
+            </ul>
+          </div>
+          <div class="dashboard-card">
+            <h3>Recent Invoices <span class="view-all" style="font-weight:400;color:var(--brand-slate-grey);font-size:13px;">5 most recent</span></h3>
+            <ul class="document-list" id="invoices-list">
+              <li class="section-loading"><div class="spinner"></div><p>Loading invoices...</p></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Tab -->
+      <div id="profile-tab" class="dashboard-section">
+        <div class="dashboard-card">
+          <h3>Profile Settings</h3>
+
+          <div id="profile-feedback" class="auth-feedback"></div>
+
+          <div class="form-group">
+            <label for="profile-name">Full Name</label>
+            <input type="text" id="profile-name" placeholder="Your full name">
+            <span class="field-error" id="profile-name-error"><i class="fas fa-exclamation-circle"></i> Name is required</span>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-email">Email Address</label>
+            <input type="email" id="profile-email" disabled style="background:var(--light-grey);cursor:not-allowed;">
+            <span style="font-size:12px;color:var(--brand-slate-grey);margin-top:4px;display:block;">Email cannot be changed. Contact support for email updates.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-phone">Phone Number</label>
+            <input type="tel" id="profile-phone" placeholder="+27 82 123 4567">
+          </div>
+
+          <button id="save-profile-button" class="btn btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────── -->
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="contact-info">
+          <h3>Global Security Solutions</h3>
+          <p><i class="fas fa-envelope"></i> Kyle@GSSolutions.co.za</p>
+          <p><i class="fas fa-phone"></i> 062 955 8559</p>
+          <p><i class="fas fa-map-marker-alt"></i> Cape Town, South Africa</p>
+        </div>
+        <div class="help-section">
+          <h3>Need Help Accessing Your Account?</h3>
+          <p>Our client support team is available to help you with portal access and account issues.</p>
+          <button class="btn btn-primary" onclick="window.open('https://wa.me/27629558559','_blank')">Contact Support</button>
+        </div>
+      </div>
+      <div class="social-links">
+        <a href="https://wa.me/27629558559" title="WhatsApp" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i></a>
+        <a href="https://g.co/kgs/NFHeLAt" title="Google Business" target="_blank" rel="noopener"><i class="fab fa-google"></i></a>
+        <a href="https://www.facebook.com/gssolutions.co.za" title="Facebook" target="_blank" rel="noopener"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://www.linkedin.com/company/global-security-solutions-cape-town" title="LinkedIn" target="_blank" rel="noopener"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://www.instagram.com/gssolutions.co.za" title="Instagram" target="_blank" rel="noopener"><i class="fab fa-instagram"></i></a>
+        <a href="https://www.threads.com/@gssolutions.co.za" title="Threads" target="_blank" rel="noopener"><i class="fab fa-threads"></i></a>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2023 Global Security Solutions. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Notification Toast ─────────────────────────────────────────── -->
+  <div id="notification" class="notification">
+    <i class="fas fa-info-circle"></i>
+    <span id="notification-message"></span>
+  </div>
+
+  <!-- ── Quote Detail Modal ─────────────────────────────────────────── -->
+  <div id="view-quote-modal-overlay" class="modal-overlay">
+    <div class="portal-container">
+      <h2 id="view-quote-title">Quote Details</h2>
+      <div id="view-quote-details"></div>
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button id="download-quote-btn" class="btn btn-primary" style="flex:1;">Download / Print</button>
+        <button id="close-quote-modal-btn" class="btn btn-outline" style="flex:1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Invoice Detail Modal ───────────────────────────────────────── -->
+  <div id="view-invoice-modal-overlay" class="modal-overlay">
+    <div class="portal-container">
+      <h2 id="view-invoice-title">Invoice Details</h2>
+      <div id="view-invoice-details"></div>
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button id="download-invoice-btn" class="btn btn-primary" style="flex:1;">Download / Print</button>
+        <button id="close-invoice-modal-btn" class="btn btn-outline" style="flex:1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Logout Confirmation ────────────────────────────────────────── -->
+  <div id="logout-confirm-overlay" class="logout-confirm-overlay">
+    <div class="logout-confirm-dialog">
+      <h3>Sign Out?</h3>
+      <p>Are you sure you want to sign out of the Client Portal?</p>
+      <div class="logout-confirm-actions">
+        <button id="logout-cancel-btn" class="btn btn-outline">Cancel</button>
+        <button id="logout-confirm-btn" class="btn btn-danger">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SCRIPTS
+       ═══════════════════════════════════════════════════════════════ -->
+
+  <!-- Global UI functions (non-module — available to inline onclick) -->
+  <script>
+    /**
+     * Show a specific portal (login / register).
+     * Also hides the hero and dashboard when showing a portal.
+     */
+    function showPortal(type) {
+      document.getElementById('login-portal').classList.remove('active');
+      document.getElementById('register-portal').classList.remove('active');
+      document.getElementById('client-dashboard').classList.remove('active');
+      document.getElementById('hero-section').style.display = '';
+
+      if (type === 'login') {
+        document.getElementById('login-portal').classList.add('active');
+        document.getElementById('hero-section').style.display = 'none';
+        clearFieldErrors('login');
+      } else if (type === 'register') {
+        document.getElementById('register-portal').classList.add('active');
+        document.getElementById('hero-section').style.display = 'none';
+        clearFieldErrors('register');
+      }
+    }
+
+    /** Toggle password field visibility */
+    function togglePassword(inputId) {
+      const input = document.getElementById(inputId);
+      const icon = input.parentElement.querySelector('.password-toggle i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    /** Show a notification toast */
+    function showNotification(type, message) {
+      const el = document.getElementById('notification');
+      const msgEl = document.getElementById('notification-message');
+      msgEl.textContent = message;
+      el.className = 'notification ' + type + ' show';
+      clearTimeout(el._timeout);
+      el._timeout = setTimeout(function () { el.classList.remove('show'); }, 6000);
+    }
+
+    /** Switch dashboard tabs */
+    function switchDashboardTab(event, tabName) {
+      document.querySelectorAll('.dashboard-section').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
+      var tab = document.getElementById(tabName + '-tab');
+      if (tab) tab.classList.add('active');
+      if (event && event.currentTarget) event.currentTarget.classList.add('active');
+    }
+
+    /** Clear inline field errors for a form */
+    function clearFieldErrors(formPrefix) {
+      ['name','email','password','clientid'].forEach(function (f) {
+        var el = document.getElementById(formPrefix + '-' + f + '-error');
+        if (el) el.classList.remove('visible');
+        var input = document.getElementById(formPrefix + '-' + f);
+        if (input) { input.classList.remove('input-error','input-success'); }
+      });
+    }
+
+    /** Show inline error for a specific field */
+    function showFieldError(formPrefix, field, message) {
+      var input = document.getElementById(formPrefix + '-' + field);
+      var error = document.getElementById(formPrefix + '-' + field + '-error');
+      if (input) { input.classList.add('input-error'); input.classList.remove('input-success'); }
+      if (error) { error.textContent = message || error.textContent; error.classList.add('visible'); }
+    }
+
+    /** Show auth feedback in a form */
+    window.showAuthFeedback = function (formId, type, message) {
+      var fb = document.getElementById(formId + '-feedback');
+      if (!fb) return;
+      fb.className = 'auth-feedback ' + type + ' visible';
+      fb.innerHTML = '<i class="fas fa-' + (type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle') + '"></i><span>' + message + '</span>';
+      if (type === 'success') {
+        setTimeout(function () { fb.classList.remove('visible'); }, 8000);
+      }
+    };
+
+    /** Show / hide loading overlay */
+    window.showLoading = function (text) {
+      var overlay = document.getElementById('loading-overlay');
+      overlay.querySelector('.loading-text').textContent = text || 'Loading...';
+      overlay.classList.add('visible');
+    };
+    window.hideLoading = function () {
+      document.getElementById('loading-overlay').classList.remove('visible');
+    };
+
+    /** Set button loading state */
+    window.setButtonLoading = function (btn, isLoading) {
+      if (isLoading) {
+        btn.classList.add('btn-loading');
+        btn.disabled = true;
+      } else {
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+      }
+    };
+  </script>
+
+  <!-- Firebase module — all auth & data operations -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+      sendPasswordResetEmail
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      doc,
+      setDoc,
+      updateDoc,
+      getDoc,
+      serverTimestamp,
+      Timestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    import { firebaseConfig } from './firebase-config.js';
+
+    /* ── Constants ─────────────────────────────────────────────────── */
+    const APP_ID = 'gss-business-hub';
+    const MAX_RETRIES = 2;
+    const RETRY_DELAY_MS = 1500;
+
+    /* ── Firebase Init ─────────────────────────────────────────────── */
+    let app, auth, db;
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (err) {
+      console.error('Firebase init failed:', err);
+      showNotification('error', 'Failed to connect to server. Please refresh the page.');
+    }
+
+    /* ── State ─────────────────────────────────────────────────────── */
+    let currentUser = null;
+    let quotes = [];
+    let invoices = [];
+    let quotesUnsubscribe = null;
+    let invoicesUnsubscribe = null;
+    let currentQuoteData = null;
+    let currentInvoiceData = null;
+
+    /* ── DOM Refs ──────────────────────────────────────────────────── */
+    const loginButton = document.getElementById('login-button');
+    const registerButton = document.getElementById('register-button');
+    const logoutButton = document.getElementById('logout-button');
+    const forgotPasswordLink = document.getElementById('forgot-password-link');
+    const saveProfileButton = document.getElementById('save-profile-button');
+
+    // Quote modal
+    const quoteModalOverlay = document.getElementById('view-quote-modal-overlay');
+    const closeQuoteModalBtn = document.getElementById('close-quote-modal-btn');
+    const downloadQuoteBtn = document.getElementById('download-quote-btn');
+
+    // Invoice modal
+    const invoiceModalOverlay = document.getElementById('view-invoice-modal-overlay');
+    const closeInvoiceModalBtn = document.getElementById('close-invoice-modal-btn');
+    const downloadInvoiceBtn = document.getElementById('download-invoice-btn');
+
+    // Logout confirmation
+    const logoutConfirmOverlay = document.getElementById('logout-confirm-overlay');
+    const logoutCancelBtn = document.getElementById('logout-cancel-btn');
+    const logoutConfirmBtn = document.getElementById('logout-confirm-btn');
+
+    /* ── Utility: Retry a promise ──────────────────────────────────── */
+    async function withRetry(fn, label, maxRetries) {
+      maxRetries = maxRetries || MAX_RETRIES;
+      let lastErr;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          return await fn();
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxRetries) {
+            console.warn(label + ' attempt ' + (attempt + 1) + ' failed, retrying...', err);
+            await new Promise(function (r) { setTimeout(r, RETRY_DELAY_MS); });
+          }
+        }
+      }
+      throw lastErr;
+    }
+
+    /* ── Utility: Format currency as Rands ─────────────────────────── */
+    function formatCurrency(amount) {
+      var num = Number(amount);
+      if (isNaN(num)) return 'R 0.00';
+      return 'R ' + num.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    /* ── Utility: Format Firestore Timestamp ───────────────────────── */
+    function formatTimestamp(ts) {
+      if (!ts) return 'N/A';
+      if (ts instanceof Timestamp) return ts.toDate().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' });
+      if (ts.seconds) return new Date(ts.seconds * 1000).toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' });
+      return String(ts);
+    }
+
+    /* ── Utility: Capitalize string ────────────────────────────────── */
+    function capitalize(s) {
+      if (!s) return '';
+      return String(s).charAt(0).toUpperCase() + String(s).slice(1);
+    }
+
+    /* ── Offline Detection ─────────────────────────────────────────── */
+    function updateOfflineBanner() {
+      var banner = document.getElementById('offline-banner');
+      if (!navigator.onLine) {
+        banner.classList.add('visible');
+        showNotification('warning', 'You are offline. Some features may be unavailable.');
+      } else {
+        banner.classList.remove('visible');
+      }
+    }
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+    updateOfflineBanner();
+
+    /* ── Auth Feedback Helpers ─────────────────────────────────────── */
+    function showLoginFeedback(type, msg) { window.showAuthFeedback('login', type, msg); }
+    function showRegisterFeedback(type, msg) { window.showAuthFeedback('register', type, msg); }
+    function showProfileFeedback(type, msg) { window.showAuthFeedback('profile', type, msg); }
+
+    /* ═════════════════════════════════════════════════════════════════
+       LOGIN
+       ═════════════════════════════════════════════════════════════════ */
+    loginButton.addEventListener('click', async function (e) {
+      e.preventDefault();
+      clearFieldErrors('login');
+      showLoginFeedback('', '');
+
+      var email = document.getElementById('login-email').value.trim();
+      var password = document.getElementById('login-password').value;
+      var valid = true;
+
+      if (!email) { showFieldError('login', 'email', 'Please enter your email address'); valid = false; }
+      if (!password) { showFieldError('login', 'password', 'Please enter your password'); valid = false; }
+      if (!valid) return;
+
+      setButtonLoading(loginButton, true);
+      showLoading('Signing in...');
+
+      try {
+        await withRetry(function () {
+          return signInWithEmailAndPassword(auth, email, password);
+        }, 'Login');
+        // onAuthStateChanged handles the rest
+      } catch (error) {
+        console.error('Login error:', error);
+        var msg = 'Login failed. Please try again.';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          msg = 'Invalid email or password. Please try again.';
+        } else if (error.code === 'auth/too-many-requests') {
+          msg = 'Too many login attempts. Please try again later.';
+        } else if (error.code === 'auth/network-request-failed') {
+          msg = 'Network error. Please check your connection and try again.';
+        }
+        showLoginFeedback('error', msg);
+      } finally {
+        setButtonLoading(loginButton, false);
+        hideLoading();
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       REGISTRATION
+       ═════════════════════════════════════════════════════════════════ */
+    registerButton.addEventListener('click', async function (e) {
+      e.preventDefault();
+      clearFieldErrors('register');
+      showRegisterFeedback('', '');
+
+      var name = document.getElementById('register-name').value.trim();
+      var email = document.getElementById('register-email').value.trim();
+      var password = document.getElementById('register-password').value;
+      var clientId = document.getElementById('register-client-id').value.trim();
+      var valid = true;
+
+      if (!name) { showFieldError('register', 'name', 'Please enter your full name'); valid = false; }
+      if (!email) { showFieldError('register', 'email', 'Please enter your email address'); valid = false; }
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('register', 'email', 'Please enter a valid email address'); valid = false; }
+      if (!password) { showFieldError('register', 'password', 'Please create a password'); valid = false; }
+      else if (password.length < 8) { showFieldError('register', 'password', 'Password must be at least 8 characters'); valid = false; }
+      if (!clientId) { showFieldError('register', 'clientid', 'Please enter your Client ID'); valid = false; }
+      if (!valid) return;
+
+      setButtonLoading(registerButton, true);
+      showLoading('Creating your account...');
+
+      try {
+        var userCredential = await withRetry(function () {
+          return createUserWithEmailAndPassword(auth, email, password);
+        }, 'Registration');
+
+        var user = userCredential.user;
+
+        // Create client profile in Firestore under the standard path
+        var profileRef = doc(db, 'artifacts', APP_ID, 'users', user.uid, 'profile');
+        await setDoc(profileRef, {
+          name: name,
+          email: email,
+          phone: '',
+          clientId: clientId,
+          role: 'client',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+
+        showRegisterFeedback('success', 'Account created! Redirecting to login...');
+        document.getElementById('register-name').value = '';
+        document.getElementById('register-email').value = '';
+        document.getElementById('register-password').value = '';
+        document.getElementById('register-client-id').value = '';
+
+        // Switch to login after a short delay
+        setTimeout(function () {
+          document.getElementById('login-email').value = email;
+          showPortal('login');
+          showLoginFeedback('success', 'Registration successful! Please sign in with your new credentials.');
+        }, 1500);
+
+      } catch (error) {
+        console.error('Registration error:', error);
+        var msg = 'Registration failed. Please try again.';
+        if (error.code === 'auth/email-already-in-use') {
+          msg = 'This email is already registered. Please login instead.';
+        } else if (error.code === 'auth/weak-password') {
+          msg = 'Password is too weak. Please use a stronger password.';
+        } else if (error.code === 'auth/network-request-failed') {
+          msg = 'Network error. Please check your connection.';
+        }
+        showRegisterFeedback('error', msg);
+      } finally {
+        setButtonLoading(registerButton, false);
+        hideLoading();
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       LOGOUT (with confirmation)
+       ═════════════════════════════════════════════════════════════════ */
+    logoutButton.addEventListener('click', function (e) {
+      e.preventDefault();
+      logoutConfirmOverlay.classList.add('visible');
+    });
+
+    logoutCancelBtn.addEventListener('click', function () {
+      logoutConfirmOverlay.classList.remove('visible');
+    });
+
+    logoutConfirmOverlay.addEventListener('click', function (e) {
+      if (e.target === logoutConfirmOverlay) logoutConfirmOverlay.classList.remove('visible');
+    });
+
+    logoutConfirmBtn.addEventListener('click', async function () {
+      logoutConfirmOverlay.classList.remove('visible');
+      setButtonLoading(logoutButton, true);
+      try {
+        await signOut(auth);
+        showNotification('info', 'You have been signed out.');
+      } catch (error) {
+        console.error('Logout error:', error);
+        showNotification('error', 'Failed to sign out. Please try again.');
+      } finally {
+        setButtonLoading(logoutButton, false);
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       FORGOT PASSWORD
+       ═════════════════════════════════════════════════════════════════ */
+    forgotPasswordLink.addEventListener('click', async function (e) {
+      e.preventDefault();
+      clearFieldErrors('login');
+      showLoginFeedback('', '');
+
+      var email = document.getElementById('login-email').value.trim();
+      if (!email) {
+        showFieldError('login', 'email', 'Enter your email first, then click Forgot Password');
+        showLoginFeedback('info', 'Please enter your email address in the field above, then click "Forgot Password" again.');
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFieldError('login', 'email', 'Please enter a valid email address');
+        return;
+      }
+
+      setButtonLoading(loginButton, true);
+      showLoginFeedback('info', 'Sending password reset email...');
+
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showLoginFeedback('success', 'Password reset email sent! Check your inbox (and spam folder) for the reset link.');
+        document.getElementById('login-password').value = '';
+      } catch (error) {
+        console.error('Password reset error:', error);
+        var msg = 'Failed to send reset email. Please try again.';
+        if (error.code === 'auth/user-not-found') {
+          msg = 'No account found with that email address.';
+        } else if (error.code === 'auth/network-request-failed') {
+          msg = 'Network error. Please check your connection.';
+        }
+        showLoginFeedback('error', msg);
+      } finally {
+        setButtonLoading(loginButton, false);
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       PROFILE SAVE
+       ═════════════════════════════════════════════════════════════════ */
+    saveProfileButton.addEventListener('click', async function (e) {
+      e.preventDefault();
+      showProfileFeedback('', '');
+      clearFieldErrors('profile');
+
+      if (!currentUser) {
+        showProfileFeedback('error', 'You must be signed in to update your profile.');
+        return;
+      }
+
+      var name = document.getElementById('profile-name').value.trim();
+      var phone = document.getElementById('profile-phone').value.trim();
+
+      if (!name) {
+        showFieldError('profile', 'name', 'Name is required');
+        return;
+      }
+
+      setButtonLoading(saveProfileButton, true);
+
+      try {
+        var profileRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'profile');
+        var profileSnap = await getDoc(profileRef);
+
+        var updateData = {
+          name: name,
+          phone: phone,
+          updatedAt: serverTimestamp()
+        };
+
+        if (profileSnap.exists()) {
+          await updateDoc(profileRef, updateData);
+        } else {
+          // Create if missing
+          await setDoc(profileRef, {
+            name: name,
+            email: currentUser.email,
+            phone: phone,
+            role: 'client',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        }
+
+        document.getElementById('client-name').textContent = name;
+        showProfileFeedback('success', 'Profile updated successfully!');
+      } catch (error) {
+        console.error('Profile save error:', error);
+        showProfileFeedback('error', 'Failed to save profile. Please try again.');
+      } finally {
+        setButtonLoading(saveProfileButton, false);
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       LOAD DATA FROM FIRESTORE
+       Path: artifacts/gss-business-hub/users/{userId}/quotes
+             artifacts/gss-business-hub/users/{userId}/invoices
+       ═════════════════════════════════════════════════════════════════ */
+    function loadQuotes(userId) {
+      // Unsubscribe previous listener if any
+      if (quotesUnsubscribe) { quotesUnsubscribe(); quotesUnsubscribe = null; }
+
+      var quotesRef = collection(db, 'artifacts', APP_ID, 'users', userId, 'quotes');
+      var q = query(quotesRef, orderBy('createdAt', 'desc'), limit(5));
+
+      quotesUnsubscribe = onSnapshot(q,
+        function (snapshot) {
+          quotes = [];
+          snapshot.forEach(function (doc) {
+            quotes.push({ id: doc.id, ...doc.data() });
+          });
+          renderQuotes();
+        },
+        function (error) {
+          console.error('Error loading quotes:', error);
+          var list = document.getElementById('quotes-list');
+          list.innerHTML = '<li class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error loading quotes. <button class="btn btn-sm btn-outline" onclick="window._retryQuotes()" style="margin-top:8px;">Retry</button></p></li>';
+        }
+      );
+    }
+
+    function loadInvoices(userId) {
+      if (invoicesUnsubscribe) { invoicesUnsubscribe(); invoicesUnsubscribe = null; }
+
+      var invoicesRef = collection(db, 'artifacts', APP_ID, 'users', userId, 'invoices');
+      var q = query(invoicesRef, orderBy('createdAt', 'desc'), limit(5));
+
+      invoicesUnsubscribe = onSnapshot(q,
+        function (snapshot) {
+          invoices = [];
+          snapshot.forEach(function (doc) {
+            invoices.push({ id: doc.id, ...doc.data() });
+          });
+          renderInvoices();
+        },
+        function (error) {
+          console.error('Error loading invoices:', error);
+          var list = document.getElementById('invoices-list');
+          list.innerHTML = '<li class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error loading invoices. <button class="btn btn-sm btn-outline" onclick="window._retryInvoices()" style="margin-top:8px;">Retry</button></p></li>';
+        }
+      );
+    }
+
+    /* ── Render Quotes ─────────────────────────────────────────────── */
+    function renderQuotes() {
+      var list = document.getElementById('quotes-list');
+      if (!list) return;
+
+      if (quotes.length === 0) {
+        list.innerHTML = '<li class="empty-state"><i class="fas fa-file-alt"></i><p>No quotes yet. Your quotes will appear here once created.</p></li>';
+        return;
+      }
+
+      list.innerHTML = '';
+      quotes.forEach(function (quote) {
+        var dateStr = formatTimestamp(quote.createdAt);
+        var statusClass = '';
+        if (quote.status === 'pending') statusClass = 'status-pending';
+        else if (quote.status === 'approved' || quote.status === 'accepted') statusClass = 'status-approved';
+        else if (quote.status === 'rejected' || quote.status === 'declined') statusClass = 'status-overdue';
+
+        var totalDisplay = quote.total != null ? formatCurrency(quote.total) : '—';
+
+        var li = document.createElement('li');
+        li.className = 'document-item';
+        li.innerHTML =
+          '<div class="document-info">' +
+            '<h4>' + (quote.title || quote.quoteNumber || 'Quote #' + quote.id.substring(0, 8)) + '</h4>' +
+            '<p>' + dateStr + ' &middot; ' + totalDisplay + ' &middot; <span class="status-badge ' + statusClass + '">' + (quote.status || 'pending') + '</span></p>' +
+          '</div>' +
+          '<div class="document-actions">' +
+            '<button data-id="' + quote.id + '" class="view-quote-btn">View</button>' +
+            '<button data-id="' + quote.id + '" class="download-quote-btn">Download</button>' +
+          '</div>';
+        list.appendChild(li);
+      });
+
+      // Attach event listeners
+      list.querySelectorAll('.view-quote-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { viewQuote(this.dataset.id); });
+      });
+      list.querySelectorAll('.download-quote-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { downloadDocument('quote', this.dataset.id); });
+      });
+    }
+
+    /* ── Render Invoices ───────────────────────────────────────────── */
+    function renderInvoices() {
+      var list = document.getElementById('invoices-list');
+      if (!list) return;
+
+      if (invoices.length === 0) {
+        list.innerHTML = '<li class="empty-state"><i class="fas fa-file-invoice"></i><p>No invoices yet. Your invoices will appear here once created.</p></li>';
+        return;
+      }
+
+      list.innerHTML = '';
+      invoices.forEach(function (invoice) {
+        var dateStr = formatTimestamp(invoice.createdAt);
+        var statusClass = '';
+        if (invoice.status === 'paid') statusClass = 'status-paid';
+        else if (invoice.status === 'overdue') statusClass = 'status-overdue';
+        else if (invoice.status === 'pending' || invoice.status === 'sent') statusClass = 'status-pending';
+        else if (invoice.status === 'cancelled' || invoice.status === 'void') statusClass = 'status-overdue';
+
+        var totalDisplay = invoice.total != null ? formatCurrency(invoice.total) : '—';
+
+        var li = document.createElement('li');
+        li.className = 'document-item';
+        li.innerHTML =
+          '<div class="document-info">' +
+            '<h4>' + (invoice.invoiceNumber || 'Invoice #' + invoice.id.substring(0, 8)) + '</h4>' +
+            '<p>' + dateStr + ' &middot; ' + totalDisplay + ' &middot; <span class="status-badge ' + statusClass + '">' + (invoice.status || 'pending') + '</span></p>' +
+          '</div>' +
+          '<div class="document-actions">' +
+            '<button data-id="' + invoice.id + '" class="view-invoice-btn">View</button>' +
+            '<button data-id="' + invoice.id + '" class="download-invoice-btn">Download</button>' +
+          '</div>';
+        list.appendChild(li);
+      });
+
+      list.querySelectorAll('.view-invoice-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { viewInvoice(this.dataset.id); });
+      });
+      list.querySelectorAll('.download-invoice-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { downloadDocument('invoice', this.dataset.id); });
+      });
+    }
+
+    /* ═════════════════════════════════════════════════════════════════
+       VIEW QUOTE / INVOICE (attached to window for retry buttons too)
+       ═════════════════════════════════════════════════════════════════ */
+    function viewQuote(quoteId) {
+      var quote = quotes.find(function (q) { return q.id === quoteId; });
+      if (!quote) {
+        showNotification('error', 'Quote not found.');
+        return;
+      }
+      currentQuoteData = quote;
+
+      document.getElementById('view-quote-title').textContent = quote.title || quote.quoteNumber || 'Quote #' + quoteId.substring(0, 8);
+      var detailsEl = document.getElementById('view-quote-details');
+      detailsEl.innerHTML = buildQuoteDetailHTML(quote);
+      quoteModalOverlay.classList.add('visible');
+    }
+
+    function viewInvoice(invoiceId) {
+      var invoice = invoices.find(function (i) { return i.id === invoiceId; });
+      if (!invoice) {
+        showNotification('error', 'Invoice not found.');
+        return;
+      }
+      currentInvoiceData = invoice;
+
+      document.getElementById('view-invoice-title').textContent = invoice.invoiceNumber || 'Invoice #' + invoiceId.substring(0, 8);
+      var detailsEl = document.getElementById('view-invoice-details');
+      detailsEl.innerHTML = buildInvoiceDetailHTML(invoice);
+      invoiceModalOverlay.classList.add('visible');
+    }
+
+    // Expose globally for external calls
+    window.viewQuote = viewQuote;
+    window.viewInvoice = viewInvoice;
+
+    /* ── Build Detail HTML ─────────────────────────────────────────── */
+    function buildQuoteDetailHTML(quote) {
+      var html = '<table class="doc-detail-table">';
+      html += row('Quote #', quote.quoteNumber || quote.id.substring(0, 8));
+      html += row('Title', quote.title || 'Untitled');
+      html += row('Status', '<span class="status-badge ' + getStatusClass(quote.status) + '">' + capitalize(quote.status || 'pending') + '</span>');
+      html += row('Date', formatTimestamp(quote.createdAt));
+      if (quote.validUntil) html += row('Valid Until', formatTimestamp(quote.validUntil));
+      html += row('Subtotal', formatCurrency(quote.subtotal || quote.total || 0));
+      if (quote.tax != null) html += row('Tax (VAT)', formatCurrency(quote.tax));
+      html += row('<strong>Total</strong>', '<span class="amount">' + formatCurrency(quote.total || 0) + '</span>');
+      if (quote.notes) html += row('Notes', quote.notes);
+      if (quote.clientName) html += row('Client', quote.clientName);
+      if (quote.clientEmail) html += row('Client Email', quote.clientEmail);
+
+      // Line items if available
+      if (quote.items && Array.isArray(quote.items) && quote.items.length > 0) {
+        html += '<tr><th colspan="2" style="padding-top:16px;">Items</th></tr>';
+        quote.items.forEach(function (item, i) {
+          html += '<tr><td colspan="2" style="padding:6px 14px;font-size:13px;">' +
+            (i + 1) + '. ' + (item.description || item.name || 'Item') +
+            ' — ' + formatCurrency(item.total || item.price || item.amount || 0) +
+            (item.quantity ? ' x ' + item.quantity : '') +
+            '</td></tr>';
+        });
+      }
+
+      html += '</table>';
+      return html;
+    }
+
+    function buildInvoiceDetailHTML(invoice) {
+      var html = '<table class="doc-detail-table">';
+      html += row('Invoice #', invoice.invoiceNumber || invoice.id.substring(0, 8));
+      html += row('Status', '<span class="status-badge ' + getStatusClass(invoice.status) + '">' + capitalize(invoice.status || 'pending') + '</span>');
+      html += row('Issued', formatTimestamp(invoice.createdAt));
+      if (invoice.dueDate) html += row('Due Date', formatTimestamp(invoice.dueDate));
+      html += row('Subtotal', formatCurrency(invoice.subtotal || invoice.total || 0));
+      if (invoice.tax != null) html += row('Tax (VAT)', formatCurrency(invoice.tax));
+      html += row('<strong>Total Due</strong>', '<span class="amount">' + formatCurrency(invoice.total || 0) + '</span>');
+      if (invoice.paidAmount != null) html += row('Paid', formatCurrency(invoice.paidAmount));
+      if (invoice.balanceDue != null) html += row('Balance Due', '<span style="color:var(--error-red);font-weight:700;">' + formatCurrency(invoice.balanceDue) + '</span>');
+      if (invoice.notes) html += row('Notes', invoice.notes);
+      if (invoice.clientName) html += row('Client', invoice.clientName);
+      if (invoice.clientEmail) html += row('Client Email', invoice.clientEmail);
+
+      if (invoice.items && Array.isArray(invoice.items) && invoice.items.length > 0) {
+        html += '<tr><th colspan="2" style="padding-top:16px;">Items</th></tr>';
+        invoice.items.forEach(function (item, i) {
+          html += '<tr><td colspan="2" style="padding:6px 14px;font-size:13px;">' +
+            (i + 1) + '. ' + (item.description || item.name || 'Item') +
+            ' — ' + formatCurrency(item.total || item.price || item.amount || 0) +
+            (item.quantity ? ' x ' + item.quantity : '') +
+            '</td></tr>';
+        });
+      }
+
+      html += '</table>';
+      return html;
+    }
+
+    function row(label, value) {
+      return '<tr><th>' + label + '</th><td>' + value + '</td></tr>';
+    }
+
+    function getStatusClass(status) {
+      if (!status) return '';
+      var s = status.toLowerCase();
+      if (s === 'paid' || s === 'approved' || s === 'accepted') return 'status-paid';
+      if (s === 'overdue' || s === 'rejected' || s === 'declined' || s === 'cancelled') return 'status-overdue';
+      return 'status-pending';
+    }
+
+    /* ═════════════════════════════════════════════════════════════════
+       DOWNLOAD / PRINT DOCUMENT
+       ═════════════════════════════════════════════════════════════════ */
+    function downloadDocument(type, docId) {
+      var data;
+      var title;
+      if (type === 'quote') {
+        data = quotes.find(function (q) { return q.id === docId; });
+        title = data ? (data.title || data.quoteNumber || 'Quote #' + docId.substring(0, 8)) : 'Quote';
+      } else {
+        data = invoices.find(function (i) { return i.id === docId; });
+        title = data ? (data.invoiceNumber || 'Invoice #' + docId.substring(0, 8)) : 'Invoice';
+      }
+
+      if (!data) {
+        showNotification('error', 'Document data not found.');
+        return;
+      }
+
+      var detailHTML = type === 'quote' ? buildQuoteDetailHTML(data) : buildInvoiceDetailHTML(data);
+
+      var printWindow = window.open('', '_blank', 'width=800,height=600');
+      if (!printWindow) {
+        showNotification('error', 'Please allow pop-ups to download documents.');
+        return;
+      }
+
+      printWindow.document.write(
+        '<!DOCTYPE html>' +
+        '<html><head><meta charset="UTF-8"><title>' + title + ' — GSS Business Hub</title>' +
+        '<style>' +
+          'body{font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;color:#001F3F;padding:30px;max-width:700px;margin:0 auto;}' +
+          'h1{font-size:24px;margin-bottom:5px;}' +
+          'h2{font-size:16px;color:#708090;margin-bottom:25px;font-weight:400;}' +
+          'table{width:100%;border-collapse:collapse;margin-bottom:20px;}' +
+          'th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e1e5eb;font-size:14px;}' +
+          'th{font-weight:700;background:#f5f7fa;width:140px;}' +
+          '.amount{font-weight:700;font-size:16px;}' +
+          '.status-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;}' +
+          '.status-paid,.status-approved{background:rgba(40,167,69,0.2);color:#28a745;}' +
+          '.status-pending{background:rgba(255,193,7,0.2);color:#856404;}' +
+          '.status-overdue{background:rgba(220,53,69,0.2);color:#dc3545;}' +
+          '.footer{margin-top:30px;padding-top:20px;border-top:2px solid #001F3F;font-size:13px;color:#708090;}' +
+          '@media print{body{padding:10px;}}' +
+        '</style></head><body>' +
+        '<h1>GSS Business Hub</h1>' +
+        '<h2>' + title + '</h2>' +
+        '<div style="margin-bottom:20px;">Global Security Solutions &bull; Kyle@GSSolutions.co.za &bull; 062 955 8559 &bull; Cape Town, South Africa</div>' +
+        detailHTML +
+        '<div class="footer">This document was generated from the GSS Business Hub Client Portal. For questions, contact your account manager.</div>' +
+        '<script>window.onload=function(){window.print();}<' + '/script>' +
+        '</body></html>'
+      );
+      printWindow.document.close();
+    }
+
+    window.downloadDocument = downloadDocument;
+
+    /* ═════════════════════════════════════════════════════════════════
+       MODAL CLOSE HANDLERS
+       ═════════════════════════════════════════════════════════════════ */
+    function closeQuoteModal() {
+      quoteModalOverlay.classList.remove('visible');
+      currentQuoteData = null;
+    }
+    function closeInvoiceModal() {
+      invoiceModalOverlay.classList.remove('visible');
+      currentInvoiceData = null;
+    }
+
+    closeQuoteModalBtn.addEventListener('click', closeQuoteModal);
+    closeInvoiceModalBtn.addEventListener('click', closeInvoiceModal);
+
+    // Close on overlay click
+    quoteModalOverlay.addEventListener('click', function (e) {
+      if (e.target === quoteModalOverlay) closeQuoteModal();
+    });
+    invoiceModalOverlay.addEventListener('click', function (e) {
+      if (e.target === invoiceModalOverlay) closeInvoiceModal();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeQuoteModal();
+        closeInvoiceModal();
+        logoutConfirmOverlay.classList.remove('visible');
+      }
+    });
+
+    // Download buttons in modals
+    downloadQuoteBtn.addEventListener('click', function () {
+      if (currentQuoteData) downloadDocument('quote', currentQuoteData.id);
+    });
+    downloadInvoiceBtn.addEventListener('click', function () {
+      if (currentInvoiceData) downloadDocument('invoice', currentInvoiceData.id);
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       AUTH STATE LISTENER
+       ═════════════════════════════════════════════════════════════════ */
+    onAuthStateChanged(auth, async function (user) {
+      if (user) {
+        // User is signed in
+        currentUser = user;
+
+        document.getElementById('login-portal').classList.remove('active');
+        document.getElementById('register-portal').classList.remove('active');
+        document.getElementById('hero-section').style.display = 'none';
+        document.getElementById('client-dashboard').classList.add('active');
+
+        // Derive display name from email
+        var namePart = user.email.split('@')[0];
+        var formattedName = namePart.split(/[._-]/).map(function (part) {
+          return part.charAt(0).toUpperCase() + part.slice(1);
+        }).join(' ');
+
+        // Try to load saved profile name
+        try {
+          var profileRef = doc(db, 'artifacts', APP_ID, 'users', user.uid, 'profile');
+          var profileSnap = await getDoc(profileRef);
+          if (profileSnap.exists()) {
+            var pdata = profileSnap.data();
+            formattedName = pdata.name || formattedName;
+            document.getElementById('profile-phone').value = pdata.phone || '';
+          }
+        } catch (err) {
+          console.warn('Could not load profile, using derived name:', err);
+        }
+
+        document.getElementById('client-name').textContent = formattedName;
+        document.getElementById('profile-name').value = formattedName;
+        document.getElementById('profile-email').value = user.email;
+
+        // Load data
+        loadQuotes(user.uid);
+        loadInvoices(user.uid);
+
+      } else {
+        // User is signed out
+        currentUser = null;
+        quotes = [];
+        invoices = [];
+
+        if (quotesUnsubscribe) { quotesUnsubscribe(); quotesUnsubscribe = null; }
+        if (invoicesUnsubscribe) { invoicesUnsubscribe(); invoicesUnsubscribe = null; }
+
+        document.getElementById('client-dashboard').classList.remove('active');
+        document.getElementById('login-portal').classList.add('active');
+        document.getElementById('register-portal').classList.remove('active');
+        document.getElementById('hero-section').style.display = '';
+
+        // Reset profile fields
+        document.getElementById('profile-name').value = '';
+        document.getElementById('profile-phone').value = '';
+        document.getElementById('profile-email').value = '';
+      }
+    });
+
+    /* ═════════════════════════════════════════════════════════════════
+       RETRY HELPERS (attached to window for inline retry buttons)
+       ═════════════════════════════════════════════════════════════════ */
+    window._retryQuotes = function () {
+      if (currentUser) {
+        var list = document.getElementById('quotes-list');
+        list.innerHTML = '<li class="section-loading"><div class="spinner"></div><p>Loading quotes...</p></li>';
+        loadQuotes(currentUser.uid);
+      }
+    };
+    window._retryInvoices = function () {
+      if (currentUser) {
+        var list = document.getElementById('invoices-list');
+        list.innerHTML = '<li class="section-loading"><div class="spinner"></div><p>Loading invoices...</p></li>';
+        loadInvoices(currentUser.uid);
+      }
+    };
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+/**
+ * GSS Business Hub — Firestore Security Rules
+ * Deploy via Firebase Console → Firestore → Rules
+ * 
+ * Data model:
+ *   artifacts/gss-business-hub/users/{userId}/
+ *     clients/{clientId}
+ *     quotes/{quoteId}
+ *     invoices/{invoiceId}
+ *     products/{productId}
+ *     expenses/{expenseId}
+ *     activities/{activityId}
+ *     events/{eventId}
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // === GSS Business Hub Admin Data ===
+    match /artifacts/gss-business-hub/users/{userId} {
+      
+      // Only the authenticated user can access their own data
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      
+      // Clients subcollection
+      match /clients/{clientId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Quotes subcollection
+      match /quotes/{quoteId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Invoices subcollection
+      match /invoices/{invoiceId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Products subcollection
+      match /products/{productId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Expenses subcollection
+      match /expenses/{expenseId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Activities subcollection
+      match /activities/{activityId} {
+        allow read, write: if isOwner();
+      }
+      
+      // Events subcollection (calendar)
+      match /events/{eventId} {
+        allow read, write: if isOwner();
+      }
+    }
+    
+    // === Client Portal Access ===
+    // Clients can read their own quotes/invoices if linked via email
+    match /client_data/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /quotes/{quoteId} {
+        allow read: if isOwner();
+      }
+      
+      match /invoices/{invoiceId} {
+        allow read: if isOwner();
+      }
+      
+      match /profile/{docId} {
+        allow read, write: if isOwner();
+      }
+    }
+    
+    // === Default deny ===
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

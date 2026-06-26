@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSS Business Hub — Sign In</title>
+    <style>
+        :root {
+            --brand-navy: #001F3F;
+            --brand-navy-light: #00234d;
+            --brand-navy-dark: #001833;
+            --brand-electric-blue: #007BFF;
+            --brand-steel-blue: #4682B4;
+            --brand-white: #FFFFFF;
+            --brand-slate-grey: #708090;
+            --error-red: #dc3545;
+            --success-green: #28a745;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-dark) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--brand-white);
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-header .logo-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--brand-electric-blue), var(--brand-steel-blue));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .login-header p {
+            color: var(--brand-slate-grey);
+            font-size: 15px;
+        }
+
+        .login-card {
+            background: var(--brand-navy-light);
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(70, 130, 180, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--brand-steel-blue);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--brand-navy-dark);
+            border: 1px solid var(--brand-steel-blue);
+            border-radius: 8px;
+            color: var(--brand-white);
+            font-size: 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--brand-electric-blue);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+        }
+
+        .form-group input::placeholder {
+            color: var(--brand-slate-grey);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--brand-electric-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background: #0069d9;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .form-footer a {
+            color: var(--brand-electric-blue);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert.show { display: block; }
+
+        .alert.error {
+            background: rgba(220, 53, 69, 0.15);
+            border: 1px solid var(--error-red);
+            color: #f8a5b0;
+        }
+
+        .alert.success {
+            background: rgba(40, 167, 69, 0.15);
+            border: 1px solid var(--success-green);
+            color: #7ddb90;
+        }
+
+        .alert.info {
+            background: rgba(0, 123, 255, 0.15);
+            border: 1px solid var(--brand-electric-blue);
+            color: #7bb8f0;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .powered-by {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--brand-slate-grey);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-header">
+            <span class="logo-icon">🛡️</span>
+            <h1>GSS Business Hub</h1>
+            <p>Sign in to access your dashboard</p>
+        </div>
+
+        <div class="login-card">
+            <div id="alertBox" class="alert"></div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password">
+                </div>
+                <button type="submit" id="login-button" class="btn">Sign In</button>
+                <div class="form-footer">
+                    <a href="#" id="forgot-password-link">Forgot password?</a>
+                </div>
+            </form>
+        </div>
+
+        <p class="powered-by">Global Security Solutions &copy; 2024</p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { firebaseConfig } from './firebase-config.js';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const loginForm = document.getElementById('login-form');
+        const forgotPasswordLink = document.getElementById('forgot-password-link');
+        const alertBox = document.getElementById('alertBox');
+        const loginButton = document.getElementById('login-button');
+
+        function showAlert(message, type = 'error') {
+            alertBox.textContent = message;
+            alertBox.className = `alert ${type} show`;
+        }
+
+        function hideAlert() {
+            alertBox.className = 'alert';
+        }
+
+        function setLoading(loading) {
+            if (loading) {
+                loginButton.disabled = true;
+                loginButton.innerHTML = '<span class="spinner"></span> Signing in...';
+            } else {
+                loginButton.disabled = false;
+                loginButton.textContent = 'Sign In';
+            }
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideAlert();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!email) {
+                showAlert('Please enter your email address.');
+                return;
+            }
+            if (!/\S+@\S+\.\S+/.test(email)) {
+                showAlert('Please enter a valid email address.');
+                return;
+            }
+            if (!password) {
+                showAlert('Please enter your password.');
+                return;
+            }
+
+            setLoading(true);
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    window.location.href = 'GSS.Portal.html';
+                })
+                .catch((error) => {
+                    setLoading(false);
+                    const messages = {
+                        'auth/invalid-credential': 'Invalid email or password.',
+                        'auth/invalid-email': 'Invalid email address format.',
+                        'auth/user-disabled': 'This account has been disabled.',
+                        'auth/user-not-found': 'No account found with this email.',
+                        'auth/wrong-password': 'Incorrect password.',
+                        'auth/too-many-requests': 'Too many login attempts. Please try again later.'
+                    };
+                    showAlert(messages[error.code] || error.message);
+                });
+        });
+
+        forgotPasswordLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            hideAlert();
+            const email = document.getElementById('email').value.trim();
+
+            if (!email || !/\S+@\S+\.\S+/.test(email)) {
+                showAlert('Please enter your email address first.', 'error');
+                return;
+            }
+
+            setLoading(true);
+            sendPasswordResetEmail(auth, email)
+                .then(() => {
+                    setLoading(false);
+                    showAlert('Password reset email sent. Check your inbox.', 'success');
+                })
+                .catch((error) => {
+                    setLoading(false);
+                    const messages = {
+                        'auth/invalid-email': 'Invalid email address.',
+                        'auth/user-not-found': 'No account found with this email.'
+                    };
+                    showAlert(messages[error.code] || error.message);
+                });
+        });
+    </script>
+</body>
+</html>
