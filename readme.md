@@ -45,6 +45,14 @@ Create these composite indexes (Firestore → Indexes):
 - `activities`: `timestamp` DESC
 - `events`: `start` ASC
 
+## Live Deployment
+
+- **Production**: [https://gss-business-hub.vercel.app](https://gss-business-hub.vercel.app)
+- **Admin Portal**: [https://gss-business-hub.vercel.app/](https://gss-business-hub.vercel.app/)
+- **Client Portal**: [https://gss-business-hub.vercel.app/client](https://gss-business-hub.vercel.app/client)
+- **Login**: [https://gss-business-hub.vercel.app/login](https://gss-business-hub.vercel.app/login)
+- **GitHub**: [https://github.com/GSSolutions-CPT/gss-business-hub](https://github.com/GSSolutions-CPT/gss-business-hub)
+
 ## Deployment
 
 ### Option A: Firebase Hosting

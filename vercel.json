@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "name": "gss-business-hub",
+  "builds": [
+    {
+      "src": "**/*.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "**/*.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "**/*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "**/*.rules",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    { "src": "/", "dest": "/GSS.Portal.html" },
+    { "src": "/client", "dest": "/GSS.Clientportal.html" },
+    { "src": "/login", "dest": "/email_login.html" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ]
+}
